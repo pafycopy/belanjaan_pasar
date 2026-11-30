@@ -200,7 +200,7 @@ export default function PesananScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
+  screen: { flex: 1, backgroundColor: colors.white },
   content: { paddingBottom: spacing.xl },
   atas: { paddingHorizontal: 14, paddingTop: spacing.md, gap: spacing.md },
   daftar: { paddingHorizontal: 14, paddingTop: spacing.md, gap: spacing.md },
