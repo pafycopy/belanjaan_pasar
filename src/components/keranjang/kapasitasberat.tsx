@@ -48,12 +48,13 @@ export default function KapasitasBerat({ beratGram, kapasitasKg = KAPASITAS_KERA
 
 const styles = StyleSheet.create({
   wrap: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
-    backgroundColor: colors.canvas, // buram agar isi yang tergulung tidak tembus ke belakang
+    backgroundColor: colors.white,
+    borderRadius: radius.sm,
   },
-  melayang: { borderBottomWidth: 1, borderBottomColor: colors.borderStrong },
+  melayang: { borderBottomWidth: 0 },
   judul: { fontSize: 14, fontWeight: "700", color: colors.text },
   nilaiBaris: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.md },
   nilai: { fontSize: 12, fontWeight: "500", color: colors.text },

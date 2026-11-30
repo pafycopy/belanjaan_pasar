@@ -132,13 +132,13 @@ export default function Keranjang() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { paddingBottom: spacing.lg },
-  section: { paddingHorizontal: spacing.lg, marginTop: spacing.xl },
-  sectionPertama: { marginTop: spacing.sm },
-  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm },
+  content: { paddingBottom: spacing.md },
+  section: { paddingHorizontal: spacing.md, marginTop: spacing.md },
+  sectionPertama: { marginTop: spacing.xs },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm, paddingHorizontal: 2 },
   sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.text },
   count: { fontSize: 12, color: colors.muted },
-  list: { gap: spacing.md },
+  list: { gap: spacing.sm },
   emptyScroll: { flex: 1 },
   emptyContent: { paddingBottom: spacing.xl },
   emptyHero: { minHeight: 400, alignItems: "center", justifyContent: "center", paddingTop: spacing.md },
