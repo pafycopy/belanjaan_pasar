@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentRef } from "react";
 import {
   FlatList,
@@ -16,10 +16,11 @@ import { useRouter } from "expo-router";
 import KartuProduk from "@/components/produk/kartuproduk";
 import { DAFTAR_PRODUK } from "@/data/produk";
 import { useFavorit } from "@/context/favorit";
+import { pencarianRepository } from "@/services/pencarianrepository";
 import { colors, radius, spacing } from "@/theme";
 import { saringProduk } from "@/utils/produk";
 
-const KATA_KUNCI_POPULER = ["Ayam", "Beras", "Daging sapi", "Telur", "Sayuran", "Ikan"];
+const BATAS_RIWAYAT = 8;
 
 export default function SearchScreen() {
   const router = useRouter();
@@ -29,35 +30,91 @@ export default function SearchScreen() {
   const [riwayat, setRiwayat] = useState<string[]>([]);
   const { isFavorit, toggle } = useFavorit();
 
-  const hasil = useMemo(() => saringProduk(DAFTAR_PRODUK, kata, "semua"), [kata]);
-  const pilihKata = (teks: string) => {
-    setKata(teks);
-    setRiwayat((sebelumnya) => [teks, ...sebelumnya.filter((item) => item.toLowerCase() !== teks.toLowerCase())].slice(0, 8));
-    Keyboard.dismiss();
+  useEffect(() => {
+    let aktif = true;
+    void pencarianRepository.ambilSemua().then((data) => {
+      if (aktif) setRiwayat(data);
+    });
+    return () => {
+      aktif = false;
+    };
+  }, []);
+
+  const hasil = useMemo(
+    () => saringProduk(DAFTAR_PRODUK, kata, "semua"),
+    [kata]
+  );
+  const sedangMencari = kata.trim().length > 0;
+  const produkTampil = sedangMencari ? hasil : DAFTAR_PRODUK;
+
+  const simpanRiwayat = async (teks: string) => {
+    const berikutnya = [
+      teks,
+      ...riwayat.filter(
+        (item) => item.toLocaleLowerCase() !== teks.toLocaleLowerCase()
+      ),
+    ].slice(0, BATAS_RIWAYAT);
+    setRiwayat(berikutnya);
+    await pencarianRepository.simpan(berikutnya);
   };
+
   const kirimPencarian = () => {
     const teks = kata.trim();
     if (!teks) return;
     setKata(teks);
-    setRiwayat((sebelumnya) => [teks, ...sebelumnya.filter((item) => item.toLowerCase() !== teks.toLowerCase())].slice(0, 8));
+    void simpanRiwayat(teks);
     Keyboard.dismiss();
   };
-  const bukaProduk = (id: string) => router.push({ pathname: "/produk/[id]", params: { id } });
+
+  const pilihRiwayat = (teks: string) => {
+    setKata(teks);
+    void simpanRiwayat(teks);
+    Keyboard.dismiss();
+  };
+
+  const hapusRiwayat = async (teks: string) => {
+    const berikutnya = riwayat.filter(
+      (item) => item.toLocaleLowerCase() !== teks.toLocaleLowerCase()
+    );
+    setRiwayat(berikutnya);
+    await pencarianRepository.simpan(berikutnya);
+  };
+
+  const hapusSemuaRiwayat = async () => {
+    setRiwayat([]);
+    await pencarianRepository.hapusSemua();
+  };
+
+  const bukaProduk = (id: string) =>
+    router.push({ pathname: "/produk/[id]", params: { id } });
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={10} style={styles.backButton} accessibilityLabel="Kembali">
-          <Ionicons name="arrow-back" size={23} color={colors.textStrong} />
+      <View style={styles.backRow}>
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={10}
+          style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel="Kembali"
+        >
+          <Ionicons name="arrow-back" size={23} color={colors.white} />
         </Pressable>
+      </View>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+      >
         <View style={styles.searchBox}>
-          <Ionicons name="search-outline" size={19} color={colors.muted} />
+          <Ionicons name="search-outline" size={18} color={colors.primary} />
           <TextInput
             ref={inputRef}
             style={styles.input}
             value={kata}
             onChangeText={setKata}
-            placeholder="Cari produk yang kamu butuhkan"
+            placeholder="Cari ayam, bebek, ati ampela..."
             placeholderTextColor={colors.placeholder}
             autoFocus
             returnKeyType="search"
@@ -65,116 +122,189 @@ export default function SearchScreen() {
             autoCorrect={false}
           />
           {kata.length > 0 ? (
-            <Pressable onPress={() => { setKata(""); inputRef.current?.focus(); }} hitSlop={8}>
-              <Ionicons name="close-circle" size={19} color={colors.muted} />
+            <Pressable
+              onPress={() => {
+                setKata("");
+                inputRef.current?.focus();
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Hapus kata pencarian"
+            >
+              <Ionicons name="close-circle" size={18} color={colors.muted} />
             </Pressable>
           ) : null}
         </View>
-        <Pressable onPress={kirimPencarian} style={styles.searchAction}>
-          <Text style={styles.searchActionText}>Cari</Text>
-        </Pressable>
-      </View>
 
-      {kata.trim().length > 0 ? (
-        <View style={styles.resultHeader}>
-          <Text style={styles.sectionTitle}>Hasil pencarian</Text>
-          <Text style={styles.resultCount}>{hasil.length} produk</Text>
-        </View>
-      ) : null}
-
-      {kata.trim().length > 0 ? (
-        hasil.length > 0 ? (
-          <FlatList
-            key="hasil-pencarian"
-            data={hasil}
-            numColumns={2}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={styles.grid}
-            columnWrapperStyle={styles.gridRow}
-            keyboardShouldPersistTaps="handled"
-            renderItem={({ item }) => (
-              <KartuProduk
-                produk={item}
-                favorit={isFavorit(item.id)}
-                onToggleFavorit={() => void toggle(item.id)}
-                onPress={() => bukaProduk(item.id)}
-              />
-            )}
-          />
-        ) : (
-          <View style={styles.empty}>
-            <Ionicons name="search-outline" size={42} color={colors.placeholder} />
-            <Text style={styles.emptyTitle}>Produk tidak ditemukan</Text>
-            <Text style={styles.emptyText}>Coba kata kunci lain atau periksa ejaan pencarianmu.</Text>
-          </View>
-        )
-      ) : (
-        <ScrollView contentContainerStyle={styles.discovery} keyboardShouldPersistTaps="handled">
-          {riwayat.length > 0 ? (
-            <View style={styles.section}>
-              <View style={styles.sectionHeading}>
-                <Text style={styles.sectionTitle}>Pencarian terakhir</Text>
-                <Pressable onPress={() => setRiwayat([])}>
-                  <Text style={styles.clearText}>Hapus</Text>
-                </Pressable>
+        {!sedangMencari && riwayat.length > 0 ? (
+          <View style={styles.historySection}>
+            <View style={styles.historyHeading}>
+              <View style={styles.headingLabel}>
+                <Ionicons name="time-outline" size={15} color={colors.text} />
+                <Text style={styles.historyTitle}>Pencarian Terakhir</Text>
               </View>
-              <View style={styles.chips}>
-                {riwayat.map((item) => (
-                  <Pressable key={item} style={styles.historyChip} onPress={() => pilihKata(item)}>
-                    <Ionicons name="time-outline" size={15} color={colors.muted} />
-                    <Text style={styles.chipText}>{item}</Text>
+              <Pressable
+                onPress={() => void hapusSemuaRiwayat()}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Hapus semua riwayat pencarian"
+                style={styles.clearAll}
+              >
+                <Ionicons name="trash-outline" size={15} color={colors.text} />
+              </Pressable>
+            </View>
+            <View style={styles.chips}>
+              {riwayat.map((item) => (
+                <View key={item} style={styles.historyChip}>
+                  <Pressable
+                    onPress={() => pilihRiwayat(item)}
+                    style={styles.chipMain}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Cari ${item}`}
+                  >
+                    <Text style={styles.chipText} numberOfLines={1}>{item}</Text>
                   </Pressable>
-                ))}
-              </View>
-            </View>
-          ) : null}
-          <View style={styles.section}>
-            <View style={styles.sectionHeading}>
-              <Text style={styles.sectionTitle}>Pencarian populer</Text>
-              <Ionicons name="trending-up" size={18} color={colors.primary} />
-            </View>
-            <View style={styles.popularList}>
-              {KATA_KUNCI_POPULER.map((item, index) => (
-                <Pressable key={item} style={styles.popularItem} onPress={() => pilihKata(item)}>
-                  <Text style={[styles.rank, index < 3 && styles.topRank]}>{index + 1}</Text>
-                  <Text style={styles.popularText}>{item}</Text>
-                  <Ionicons name="arrow-up-outline" size={15} color={colors.muted} />
-                </Pressable>
+                  <Pressable
+                    onPress={() => void hapusRiwayat(item)}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Hapus riwayat ${item}`}
+                  >
+                    <Ionicons name="close" size={13} color={colors.muted} />
+                  </Pressable>
+                </View>
               ))}
             </View>
           </View>
-        </ScrollView>
-      )}
+        ) : null}
+
+        <View style={styles.catalogSection}>
+          <View style={styles.catalogHeading}>
+            <Text style={styles.sectionTitle}>
+              {sedangMencari ? "Hasil Pencarian" : "Pilihan Terkini"}
+            </Text>
+            {sedangMencari ? (
+              <Text style={styles.resultCount}>{hasil.length} produk</Text>
+            ) : null}
+          </View>
+
+          {produkTampil.length > 0 ? (
+            <FlatList
+              key={sedangMencari ? "hasil-pencarian" : "pilihan-terkini"}
+              data={produkTampil}
+              numColumns={2}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={styles.grid}
+              columnWrapperStyle={styles.gridRow}
+              scrollEnabled={false}
+              renderItem={({ item }) => (
+                <KartuProduk
+                  produk={item}
+                  favorit={isFavorit(item.id)}
+                  onToggleFavorit={() => void toggle(item.id)}
+                  onPress={() => bukaProduk(item.id)}
+                />
+              )}
+            />
+          ) : (
+            <View style={styles.empty}>
+              <Ionicons name="search-outline" size={42} color={colors.placeholder} />
+              <Text style={styles.emptyTitle}>Produk tidak ditemukan</Text>
+              <Text style={styles.emptyText}>
+                Coba kata kunci lain atau periksa ejaan pencarianmu.
+              </Text>
+            </View>
+          )}
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.white },
-  header: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, paddingTop: spacing.sm, paddingBottom: 12, gap: 9, borderBottomWidth: 1, borderBottomColor: colors.border },
-  backButton: { width: 26, alignItems: "center", justifyContent: "center" },
-  searchBox: { flex: 1, height: 42, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.fieldBg, borderRadius: radius.md, paddingHorizontal: 11 },
+  screen: { flex: 1, backgroundColor: colors.primary },
+  backRow: {
+    height: 43,
+    backgroundColor: colors.primary,
+    justifyContent: "center",
+    paddingHorizontal: 13,
+  },
+  backButton: {
+    width: 34,
+    height: 34,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  content: { paddingBottom: spacing.xl, backgroundColor: colors.canvas, flexGrow: 1 },
+  searchBox: {
+    height: 42,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: colors.white,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: 13,
+    marginHorizontal: 14,
+    marginTop: spacing.sm,
+    marginBottom: spacing.sm,
+  },
   input: { flex: 1, padding: 0, fontSize: 13, color: colors.textStrong },
-  searchAction: { paddingVertical: 8, paddingLeft: 2 },
-  searchActionText: { color: colors.primary, fontWeight: "700", fontSize: 14 },
-  discovery: { paddingBottom: 30 },
-  section: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 6 },
-  sectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 13 },
-  sectionTitle: { color: colors.textStrong, fontSize: 15, fontWeight: "800" },
-  clearText: { color: colors.primary, fontSize: 12, fontWeight: "600" },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
-  historyChip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.surface, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 9 },
-  chipText: { color: colors.text, fontSize: 12 },
-  popularList: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  popularItem: { width: "48%", minHeight: 42, flexDirection: "row", alignItems: "center", gap: 9, borderBottomWidth: 1, borderBottomColor: colors.border, paddingVertical: 8 },
-  rank: { width: 20, textAlign: "center", color: colors.muted, fontSize: 12, fontWeight: "800" },
-  topRank: { color: colors.danger },
-  popularText: { flex: 1, color: colors.text, fontSize: 13 },
-  resultHeader: { paddingHorizontal: 14, paddingVertical: 13, flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: colors.white },
-  resultCount: { color: colors.muted, fontSize: 12 },
+  historySection: {
+    paddingHorizontal: 14,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  historyHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: spacing.sm,
+  },
+  headingLabel: { flexDirection: "row", alignItems: "center", gap: 7 },
+  historyTitle: { color: colors.textStrong, fontSize: 12, fontWeight: "700" },
+  clearAll: {
+    width: 27,
+    height: 27,
+    borderRadius: radius.sm,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
+  historyChip: {
+    maxWidth: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: colors.white,
+    borderRadius: radius.pill,
+    paddingLeft: 10,
+    paddingRight: 8,
+    paddingVertical: 6,
+  },
+  chipMain: { maxWidth: 190 },
+  chipText: { color: colors.text, fontSize: 11 },
+  catalogSection: { paddingTop: spacing.md },
+  catalogHeading: {
+    minHeight: 32,
+    paddingHorizontal: 14,
+    marginBottom: spacing.sm,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  sectionTitle: { color: colors.textStrong, fontSize: 14, fontWeight: "800" },
+  resultCount: { color: colors.muted, fontSize: 11 },
   grid: { paddingHorizontal: 8, paddingBottom: 24 },
   gridRow: { justifyContent: "space-between" },
-  empty: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32, paddingBottom: 80 },
+  empty: {
+    minHeight: 250,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 32,
+  },
   emptyTitle: { marginTop: 12, color: colors.textStrong, fontSize: 15, fontWeight: "800" },
   emptyText: { marginTop: 6, color: colors.muted, fontSize: 12, textAlign: "center", lineHeight: 18 },
 });
