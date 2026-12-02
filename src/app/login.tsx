@@ -1,0 +1,154 @@
+import { useState } from "react";
+import { useRouter } from "expo-router";
+import {
+  Alert, KeyboardAvoidingView, Platform, Pressable,
+  ScrollView, StyleSheet, Text, TextInput, View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { useProfil } from "@/context/profil";
+
+const GREEN = "#006b32";
+
+export default function LoginScreen() {
+  const router = useRouter();
+  const { profil } = useProfil();
+  const [identifier, setIdentifier] = useState(profil.telepon);
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+
+  const masuk = () => {
+    if (!identifier.trim() || !password) {
+      Alert.alert("Data belum lengkap", "Masukkan nomor WhatsApp/email dan kata sandi.");
+      return;
+    }
+    router.replace("/(tabs)");
+  };
+
+  return (
+    <SafeAreaView style={s.safe}>
+      <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={s.content}
+          showsVerticalScrollIndicator={false}
+        >
+          <Pressable style={s.back} onPress={() => router.back()}>
+            <Ionicons name="arrow-back" size={20} color="#263247" />
+          </Pressable>
+
+          <Text style={s.title}>Masuk</Text>
+
+          <View style={s.card}>
+            <Text style={s.label}>Nomor WhatsApp / Email</Text>
+            <View style={s.field}>
+              <Ionicons name="phone-portrait-outline" size={18} color="#64706b" />
+              <TextInput
+                value={identifier}
+                onChangeText={setIdentifier}
+                placeholder="0812-3456-7890"
+                placeholderTextColor="#9299a6"
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={s.input}
+              />
+            </View>
+
+            <Text style={[s.label, { marginTop: 16 }]}>Kata Sandi / PIN</Text>
+            <View style={s.field}>
+              <Ionicons name="lock-closed-outline" size={18} color="#64706b" />
+              <TextInput
+                value={password}
+                onChangeText={setPassword}
+                placeholder="Masukkan kata sandi atau 6 digit PIN"
+                placeholderTextColor="#9299a6"
+                secureTextEntry={!show}
+                style={s.input}
+              />
+              <Pressable onPress={() => setShow(!show)} hitSlop={10}>
+                <Ionicons name={show ? "eye-outline" : "eye-off-outline"} size={20} color="#65716c" />
+              </Pressable>
+            </View>
+
+            <Pressable
+              style={s.forgotWrap}
+              onPress={() =>
+                Alert.alert(
+                  "Lupa Kata Sandi",
+                  "Fitur pemulihan kata sandi akan tersedia setelah layanan autentikasi terhubung."
+                )
+              }
+            >
+              <Text style={s.forgot}>Lupa Kata Sandi?</Text>
+            </Pressable>
+
+            <Pressable style={s.primary} onPress={masuk}>
+              <Text style={s.primaryText}>Masuk Sekarang</Text>
+            </Pressable>
+          </View>
+
+          <View style={s.separator}>
+            <View style={s.line} />
+            <Text style={s.or}>atau masuk dengan</Text>
+            <View style={s.line} />
+          </View>
+
+          <Pressable
+            style={s.google}
+            onPress={() =>
+              Alert.alert("Google", "Login Google perlu dikonfigurasi dengan layanan autentikasi.")
+            }
+          >
+            <Ionicons name="logo-google" size={20} color="#4285f4" />
+            <Text style={s.googleText}>Google</Text>
+          </Pressable>
+
+          <Text style={s.footer}>
+            Belum punya akun?{" "}
+            <Text style={s.link} onPress={() => router.push("/register")}>
+              Daftar di sini
+            </Text>
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: "#faf9ff" },
+  flex: { flex: 1 },
+  content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
+  back: {
+    width: 42, height: 42, borderRadius: 21, backgroundColor: "white",
+    alignItems: "center", justifyContent: "center", alignSelf: "flex-start",
+  },
+  title: {
+    fontSize: 24, fontWeight: "800", color: "#20283b",
+    textAlign: "center", marginTop: 32, marginBottom: 28,
+  },
+  card: { backgroundColor: "white", borderRadius: 14, padding: 16 },
+  label: { fontSize: 13, fontWeight: "700", color: "#20283b", marginBottom: 8 },
+  field: {
+    height: 50, borderRadius: 10, backgroundColor: "#f0f1ff",
+    flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 10,
+  },
+  input: { flex: 1, fontSize: 14, color: "#263247", paddingVertical: 0 },
+  forgotWrap: { alignSelf: "flex-end", marginTop: 12, marginBottom: 18 },
+  forgot: { fontSize: 12, color: GREEN, fontWeight: "700" },
+  primary: {
+    height: 52, borderRadius: 10, backgroundColor: GREEN,
+    alignItems: "center", justifyContent: "center",
+  },
+  primaryText: { fontSize: 15, color: "white", fontWeight: "700" },
+  separator: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 26, marginBottom: 16 },
+  line: { flex: 1, height: 1, backgroundColor: "#e3e3ea" },
+  or: { fontSize: 12, color: "#85858d" },
+  google: {
+    height: 50, borderRadius: 10, backgroundColor: "white",
+    alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10,
+  },
+  googleText: { fontSize: 14, color: "#333", fontWeight: "600" },
+  footer: { textAlign: "center", fontSize: 13, color: "#74747d", marginTop: 28 },
+  link: { color: GREEN, fontWeight: "700" },
+});
