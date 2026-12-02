@@ -51,11 +51,9 @@ export default function FavoritScreen() {
         judul={T.judul}
         jumlahBadge={JUMLAH_NOTIFIKASI_BARU}
         onKembali={() => router.back()}
-        onKanan={() => router.push("/notifikasi")}
       />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <PromoCarousel promos={promos} cardHeight={132} style={styles.promo} />
 
         <View style={styles.titleBar}>
           <Text style={styles.title}>{T.daftarJudul}</Text>
@@ -120,11 +118,11 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xl },
   promo: { marginTop: 8 },
   titleBar: {
-    marginHorizontal: 10,
+    marginHorizontal: 8,
     marginTop: 8,
     backgroundColor: colors.primary,
     borderRadius: radius.md,
-    minHeight: 42,
+    minHeight: 48,
     paddingHorizontal: 12,
     flexDirection: "row",
     alignItems: "center",
