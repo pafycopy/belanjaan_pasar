@@ -18,9 +18,6 @@ export default function WelcomeScreen() {
         />
         <Text style={s.brandTop}>Belanjaan</Text>
         <Text style={s.brandBottom}>Pasar</Text>
-        <Text style={s.tagline}>
-          {"Segar Dari Pasar,\nHarga Ngebelanjain Asli Pasar"}
-        </Text>
       </View>
 
       <View style={s.actions}>
@@ -45,10 +42,9 @@ export default function WelcomeScreen() {
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#faf9ff", paddingHorizontal: 24 },
   brand: { flex: 1, alignItems: "center", justifyContent: "center", paddingBottom: 40 },
-  logo: { width: 130, height: 104, marginBottom: 8 },
-  brandTop: { fontSize: 28, fontWeight: "800", color: HIJAU },
-  brandBottom: { fontSize: 28, fontWeight: "800", color: "#79bd27", marginTop: -2 },
-  tagline: { fontSize: 14, color: "#111", textAlign: "center", lineHeight: 21, marginTop: 14 },
+  logo: { width: 160, height: 140, marginBottom: 8 },
+  brandTop: { fontSize: 32, fontWeight: "800", color: HIJAU },
+  brandBottom: { fontSize: 32, fontWeight: "800", color: "#79bd27", marginTop: -2 },
   actions: { width: "100%", gap: 10, paddingBottom: 16 },
   primary: {
     height: 54, borderRadius: 12, backgroundColor: HIJAU,
