@@ -1,4 +1,4 @@
-import { useProfil } from "@/context/profil";
+import { otpService } from "@/services/otpservice";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
@@ -20,7 +20,6 @@ const GREEN = "#006b32";
 
 export default function RegisterScreen() {
   const router = useRouter();
-  const { simpan } = useProfil();
   const [nama, setNama] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -43,10 +42,13 @@ export default function RegisterScreen() {
       return;
     }
     try {
-      await simpan({ nama: nama.trim(), telepon: phone.trim(), fotoUri: null });
-      router.replace("/(tabs)");
+      await otpService.kirim(email.trim());
+      router.push({
+        pathname: "/verifikasi",
+        params: { email: email.trim(), nama: nama.trim(), telepon: phone.trim() },
+      });
     } catch {
-      Alert.alert("Gagal", "Data pendaftaran belum dapat disimpan.");
+      Alert.alert("Gagal", "Kode verifikasi belum dapat dikirim. Coba lagi.");
     }
   };
 
