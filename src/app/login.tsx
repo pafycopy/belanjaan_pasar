@@ -6,6 +6,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useProfil } from "@/context/profil";
 
 const GREEN = "#006b32";
@@ -99,7 +100,11 @@ export default function LoginScreen() {
               Alert.alert("Google", "Login Google perlu dikonfigurasi dengan layanan autentikasi.")
             }
           >
-            <Ionicons name="logo-google" size={20} color="#4285f4" />
+            <Image
+              source={require("../../assets/icon/devicon_google.svg")}
+              style={{ width: 20, height: 20 }}
+              contentFit="contain"
+            />
             <Text style={s.googleText}>Google</Text>
           </Pressable>
 

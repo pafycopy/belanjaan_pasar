@@ -1,5 +1,6 @@
 import { useProfil } from "@/context/profil";
 import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
@@ -61,7 +62,11 @@ export default function RegisterScreen() {
     <View style={s.group}>
       <Text style={s.label}>{label}</Text>
       <View style={s.field}>
-        <Ionicons name={icon} size={18} color={iconColor} />
+        {typeof icon === "string" ? (
+          <Ionicons name={icon as any} size={18} color={iconColor} />
+        ) : (
+          <Image source={icon} style={s.iconImg} contentFit="contain" />
+        )}
         <TextInput
           value={value}
           onChangeText={set}
@@ -104,8 +109,8 @@ export default function RegisterScreen() {
               phone,
               setPhone,
               "0812-3456-7890",
-              "logo-whatsapp",
-              "#25D366",
+              require("../../assets/icon/chat.svg"),
+              undefined,
               { keyboardType: "phone-pad" },
             )}
             {field(
@@ -213,6 +218,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 12,
     gap: 10,
   },
+  iconImg: { width: 18, height: 18 },
   input: { flex: 1, fontSize: 14, color: "#263247", paddingVertical: 0 },
   termsRow: {
     flexDirection: "row",
