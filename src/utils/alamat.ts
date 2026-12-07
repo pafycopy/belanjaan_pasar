@@ -38,6 +38,7 @@ export function keAlamatInput(p: {
   latitude: number;
   longitude: number;
   noHp?: string;
+  jarakKm?: number;
 }): AlamatInput {
   const n = p.nilai;
   return {
@@ -53,6 +54,7 @@ export function keAlamatInput(p: {
     patokan: n.patokan.trim() || undefined,
     latitude: p.latitude,
     longitude: p.longitude,
+    jarakKm: p.jarakKm,
   };
 }
 

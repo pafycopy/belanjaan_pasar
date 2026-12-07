@@ -8,9 +8,11 @@ import { PenilaianProvider } from "@/context/penilaian";
 import { PoinProvider } from "@/context/poin";
 import { ProfilProvider } from "@/context/profil";
 import { VoucherProvider } from "@/context/voucher";
+import { SesiProvider } from "@/context/sesi";
 
 export default function RootLayout() {
   return (
+    <SesiProvider>
     <AlamatProvider>
       <ProfilProvider>
         <PoinProvider>
@@ -30,5 +32,6 @@ export default function RootLayout() {
         </PoinProvider>
       </ProfilProvider>
     </AlamatProvider>
+    </SesiProvider>
   );
 }

@@ -21,6 +21,11 @@ import {
   ringkasanWilayah,
 } from "@/utils/alamat";
 import { cekField } from "@/utils/validasi";
+import { PASAR, BATAS_JARAK_KM } from "@/data/pasar";
+import { useProfil } from "@/context/profil";
+import { useSesi } from "@/context/sesi";
+import { keBeranda } from "@/utils/navigasi";
+import { dalamJangkauan, formatKm, hitungJarakKm } from "@/utils/jarak";
 import ConfirmDialog from "@/components/alamat/confirmdialog";
 import PatokanCard from "@/components/alamat/patokancard";
 import PetaMini from "@/components/alamat/petamini";
@@ -41,6 +46,9 @@ type Params = {
   wilayah?: string;
   kota?: string;
   kodePos?: string;
+  awal?: string; // "1" = dibuka dari alur login/daftar
+  nama?: string; // nama dari pendaftaran, mengisi nama penerima
+  telepon?: string; // nomor dari pendaftaran
 };
 
 // Pilihan chip = kategori dari data + "Lainnya"
@@ -76,9 +84,14 @@ function Form({
   const router = useRouter();
   const params = useLocalSearchParams<Params>();
   const { simpan, hapus } = useAlamat();
+  const { profil, simpan: simpanProfil } = useProfil();
+  const { setMasuk } = useSesi();
 
   // Isian awal: hasil geocode dari pinpoint > data alamat lama > kosong
-  const form = useForm<KunciForm>(nilaiAwalForm(existing, params), ATURAN_FORM);
+  const awal = params.awal === "1";
+  const nilaiAwal = nilaiAwalForm(existing, params);
+  if (!existing && params.nama && !nilaiAwal.namaPenerima) nilaiAwal.namaPenerima = params.nama;
+  const form = useForm<KunciForm>(nilaiAwal, ATURAN_FORM);
   const { nilai, errors } = form;
 
   const [kategoriId, setKategoriId] = useState(kategoriIdAwal(existing));
@@ -118,13 +131,31 @@ function Form({
     const errKustom = pakaiKustom ? cekField(nilai.kategoriKustom, ATURAN_KATEGORI_KUSTOM) : null;
     if (!form.validasi(errKustom ? { kategoriKustom: errKustom } : undefined)) return;
 
+    // Alamat harus berada dalam jangkauan pasar
+    const jarakKm = hitungJarakKm({ latitude, longitude }, PASAR);
+    if (!dalamJangkauan(jarakKm)) {
+      Alert.alert(
+        "Lokasi Anda berada di luar jangkauan kami",
+        `Titik ini berjarak ${formatKm(jarakKm)} km dari ${PASAR.nama}. Layanan kami hanya sampai ${formatKm(BATAS_JARAK_KM)} km. Pindahkan titik ke lokasi yang lebih dekat.`
+      );
+      return;
+    }
+
     setMenyimpan(true);
     try {
       await simpan(
-        keAlamatInput({ nilai, kategoriId, latitude, longitude, noHp: existing?.noHp }),
+        keAlamatInput({ nilai, kategoriId, latitude, longitude, noHp: existing?.noHp, jarakKm }),
         existing?.id
       );
-      router.dismissTo("/alamat"); // kembali ke daftar (melewati layar pinpoint)
+      if (awal) {
+        // Alur login/daftar selesai: pendaftar baru disimpan profilnya, lalu sesi aktif
+        if (params.nama && params.telepon) {
+          await simpanProfil({ nama: params.nama, telepon: params.telepon, fotoUri: profil.fotoUri });
+        }
+        await setMasuk(true);
+        keBeranda(router);
+      }
+      else router.dismissTo("/alamat"); // kembali ke daftar (melewati layar pinpoint)
     } catch {
       Alert.alert(TEKS.peringatan.gagalSimpan.judul, TEKS.peringatan.gagalSimpan.pesan);
     } finally {

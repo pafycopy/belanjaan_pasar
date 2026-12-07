@@ -1,5 +1,5 @@
-import { otpService } from "@/services/otpservice";
 import { Ionicons } from "@expo/vector-icons";
+import { otpService } from "@/services/otpservice";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useState } from "react";
