@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xl },
   searchWrap: { paddingHorizontal: 14, paddingTop: spacing.xl, marginTop: spacing.sm },
   seksi: { marginTop: spacing.lg },
-  produkTerlarisList: { paddingHorizontal: 14, gap: 10 },
+  produkTerlarisList: { paddingHorizontal: 14, gap: 10, alignItems: "flex-start" },
   kartuGeser: { width: LEBAR_KARTU_GESER, marginBottom: 0 },
   filters: { marginTop: spacing.lg },
   grid: {

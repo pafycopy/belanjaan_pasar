@@ -21,7 +21,7 @@ import { produkRepository, type Katalog } from "@/services/produkrepository";
 
 type StatusKatalog = "memuat" | "siap" | "galat";
 
-const LOKASI_CADANGAN = { latitude: -6.2088, longitude: 106.8456 };
+const LOKASI_CADANGAN = { latitude: -6.226652, longitude: 106.7520101 };
 
 type KatalogContextValue = {
   produk: ProdukKatalog[]; // produk pasar terdekat dari alamat terpilih

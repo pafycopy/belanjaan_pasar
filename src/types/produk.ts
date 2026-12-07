@@ -15,4 +15,7 @@ export type Produk = {
   tag?: string[];                 // penanda untuk filter, mis. "promo", "ayam-bebek", "partingan"
   beratBersihGram?: number;       // estimasi berat bersih per satuan, untuk kapasitas keranjang
   pilihanJumlah?: number[];       // tombol jumlah cepat (selain "Custom")
+  persenDiskon?: number;          // persen badge dari backend (discount_percent)
+  ratingRata?: number;            // rata-rata rating produk dari backend
+  jumlahRating?: number;
 };

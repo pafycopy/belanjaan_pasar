@@ -12,7 +12,6 @@ import { KatalogProvider } from "@/context/katalog";
 
 export default function RootLayout() {
   return (
-    <SesiProvider>
     <AlamatProvider>
       <KatalogProvider>
         <ProfilProvider>
@@ -34,6 +33,5 @@ export default function RootLayout() {
         </ProfilProvider>
       </KatalogProvider>
     </AlamatProvider>
-    </SesiProvider>
   );
 }

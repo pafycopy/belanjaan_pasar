@@ -5,6 +5,7 @@ export type KategoriApi = {
   category_id: number;
   name: string;
   description?: string | null;
+  products_count?: number;
 };
 
 export type PasarApi = {

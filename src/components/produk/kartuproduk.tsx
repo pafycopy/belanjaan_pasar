@@ -1,11 +1,17 @@
-import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-native";
+import {
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  ViewStyle,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import GambarProduk from "@/components/produk/gambarproduk";
 import { TEKS } from "@/data/teks";
 import { colors, radius, spacing } from "@/theme";
 import { Produk } from "@/types/produk";
 import { adaPromo, formatHarga, hematRupiah } from "@/utils/produk";
-import { usePenilaian } from "@/context/penilaian";
 
 // Lebar kartu bila ditaruh di daftar yang digeser ke samping (Terlaris, Promo Hari Ini).
 export const LEBAR_KARTU_GESER = 190;
@@ -31,19 +37,26 @@ export default function KartuProduk({
   style,
 }: Props) {
   const promo = adaPromo(produk);
-  const { ringkasan } = usePenilaian();
-  const penilaianAktif = ringkasan(produk.id);
+  const adaRating =
+    (produk.jumlahRating ?? 0) > 0 && (produk.ratingRata ?? 0) > 0;
 
   const varianProduk = produk.varian?.length
     ? produk.varian
-    : ["ayam-bakar", "ayam-kfc", "ayam-potong-8", "ayam-jumbo"].includes(produk.id)
+    : ["ayam-bakar", "ayam-kfc", "ayam-potong-8", "ayam-jumbo"].includes(
+          produk.id,
+        )
       ? ["1 Ekor", "2 Ekor", "3 Ekor", "4 Ekor", "5 Ekor"]
       : [];
-  const labelVarian = varianProduk.length > 2
-    ? `${varianProduk[0]} - ${varianProduk[varianProduk.length - 1]}`
-    : varianProduk.join(" - ");
-  const persenDiskon = promo && produk.hargaCoret
-    ? Math.ceil(((produk.hargaCoret - produk.harga) / produk.hargaCoret) * 100)
+  const labelVarian =
+    varianProduk.length > 2
+      ? `${varianProduk[0]} - ${varianProduk[varianProduk.length - 1]}`
+      : varianProduk.join(" - ");
+  const persenDiskon = promo
+    ? (produk.persenDiskon ??
+      Math.round(
+        (((produk.hargaCoret ?? 0) - produk.harga) / (produk.hargaCoret || 1)) *
+          100,
+      ))
     : 0;
 
   return (
@@ -53,7 +66,11 @@ export default function KartuProduk({
       accessibilityRole="button"
       accessibilityLabel={TEKS.katalog.lihatProduk(produk.nama)}
     >
-      <GambarProduk gambar={produk.gambar} style={styles.gambar} fit="contain" />
+      <GambarProduk
+        gambar={produk.gambar}
+        style={styles.gambar}
+        fit="contain"
+      />
 
       <View style={styles.barisNama}>
         <Text style={styles.nama} numberOfLines={2}>
@@ -67,11 +84,18 @@ export default function KartuProduk({
             }}
             hitSlop={8}
             style={styles.tombolFavorit}
-            
             accessibilityRole="button"
-            accessibilityLabel={favorit ? TEKS.katalog.favoritHapus(produk.nama) : TEKS.katalog.favoritTambah(produk.nama)}
+            accessibilityLabel={
+              favorit
+                ? TEKS.katalog.favoritHapus(produk.nama)
+                : TEKS.katalog.favoritTambah(produk.nama)
+            }
           >
-            <Ionicons name={favorit ? "heart" : "heart-outline"} size={25} color={favorit ? colors.danger : colors.textStrong} />
+            <Ionicons
+              name={favorit ? "heart" : "heart-outline"}
+              size={25}
+              color={favorit ? colors.danger : colors.textStrong}
+            />
           </Pressable>
         ) : null}
       </View>
@@ -96,7 +120,9 @@ export default function KartuProduk({
           </Text>
           {promo ? (
             <View style={styles.badgeDiskon}>
-              <Text style={styles.teksBadgeDiskon}>Diskon {persenDiskon}%</Text>
+              <Text style={styles.teksBadgeDiskon}>
+                Diskon {persenDiskon} %
+              </Text>
             </View>
           ) : null}
         </View>
@@ -126,13 +152,15 @@ export default function KartuProduk({
         <Text style={styles.toko} numberOfLines={1}>
           {produk.toko ?? ""}
         </Text>
-        {penilaianAktif != null ? (
+        {adaRating ? (
           <View style={styles.rating}>
-            <Ionicons name="star" size={16} color={colors.gold} />
-            <Text style={styles.ratingTeks}>{penilaianAktif.rating.toFixed(1)}</Text>
-            {penilaianAktif.jumlahUlasan != null ? (
-              <Text style={styles.jumlahUlasan}>({penilaianAktif.jumlahUlasan} ulasan)</Text>
-            ) : null}
+            <Ionicons name="star" size={14} color={colors.gold} />
+            <Text style={styles.ratingTeks}>
+              {(produk.ratingRata ?? 0).toFixed(1)}
+            </Text>
+            <Text style={styles.jumlahUlasan}>
+              ({produk.jumlahRating} ulasan)
+            </Text>
           </View>
         ) : null}
       </View>
@@ -143,7 +171,6 @@ export default function KartuProduk({
 const styles = StyleSheet.create({
   kartu: {
     width: "49.5%",
-    minHeight: 300,
     backgroundColor: colors.white,
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -161,14 +188,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     marginTop: spacing.sm,
-    minHeight: 42,
     gap: spacing.xs,
   },
   nama: {
     flex: 1,
     color: colors.textStrong,
-    fontSize: 15,
-    lineHeight: 19,
+    fontSize: 17,
+    lineHeight: 18,
     fontWeight: "800",
   },
   tombolFavorit: { padding: 1, marginTop: -2 },
@@ -182,10 +208,10 @@ const styles = StyleSheet.create({
   pemisah: {
     height: 1,
     backgroundColor: colors.border,
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
+    marginTop: 4,
+    marginBottom: 4,
   },
-  bagianHarga: { minHeight: 54 },
+  bagianHarga: { },
   barisHarga: {
     minHeight: 29,
     flexDirection: "row",
@@ -196,9 +222,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     color: colors.primary,
-    fontSize: 22,
-    lineHeight: 27,
-    fontWeight: "900",
+    fontSize: 18,
+    lineHeight: 22,
+    fontWeight: "800",
     flexShrink: 1,
   },
   hargaPromo: { color: colors.primary },
@@ -210,12 +236,17 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     marginLeft: "auto",
   },
-  teksBadgeDiskon: { color: "#C93636", fontSize: 10, lineHeight: 13, fontWeight: "600" },
+  teksBadgeDiskon: {
+    color: "#C93636",
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: "500",
+  },
   infoDiskon: {
     flexDirection: "row",
     flexWrap: "nowrap",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
     marginTop: 2,
     minWidth: 0,
     width: "100%",
@@ -224,8 +255,8 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
     color: "#737373",
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 16,
     fontWeight: "500",
     textDecorationLine: "line-through",
     textDecorationColor: "#737373",
@@ -235,7 +266,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     color: colors.primary,
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 16,
     fontWeight: "600",
   },
   footer: {
@@ -243,12 +274,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: spacing.xs,
-    marginTop: "auto",
-    paddingTop: spacing.md,
-    minHeight: 38,
+    paddingTop: 6,
+    minHeight:5,
   },
-  toko: { flex: 1, minWidth: 0, color: colors.textStrong, fontSize: 12, fontWeight: "700" },
+  toko: {
+    flex: 1,
+    minWidth: 0,
+    color: colors.textStrong,
+    fontSize: 12,
+    fontWeight: "700",
+  },
   rating: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 0 },
-  ratingTeks: { color: colors.textStrong, fontSize: 13, fontWeight: "800" },
-  jumlahUlasan: { color: colors.textSoft, fontSize: 9 },
+  ratingTeks: { color: colors.textStrong, fontSize: 12, fontWeight: "800" },
+  jumlahUlasan: { color: colors.textSoft, fontSize: 8 },
 });

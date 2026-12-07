@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { API_URL ,ambilJson } from "@/services/api";
+import { API_URL, ambilJson } from "@/services/api";
 import {
   petaDetail,
   petaHalaman,
@@ -9,7 +9,11 @@ import {
   type ProdukKatalog,
 } from "@/services/katalogmapper";
 import type { Koordinat } from "@/services/lokasi";
-import type { DaftarKategoriApi, DetailProdukApi, HalamanProdukApi } from "@/types/katalogapi";
+import type {
+  DaftarKategoriApi,
+  DetailProdukApi,
+  HalamanProdukApi,
+} from "@/types/katalogapi";
 
 /**
  * Akses katalog produk dari backend (pola sama dengan repository lain).
@@ -41,8 +45,13 @@ async function muatSemuaHalaman(lokasi: Koordinat, sinyal?: AbortSignal) {
   for (let halaman = 1; halaman <= MAKS_HALAMAN; halaman++) {
     const respons = await ambilJson<HalamanProdukApi>(
       "/api/catalog/products",
-      { latitude: lokasi.latitude, longitude: lokasi.longitude, per_page: PER_HALAMAN, page: halaman },
-      sinyal
+      {
+        latitude: lokasi.latitude,
+        longitude: lokasi.longitude,
+        per_page: PER_HALAMAN,
+        page: halaman,
+      },
+      sinyal,
     );
     const hasil = petaHalaman(respons);
     produk.push(...hasil.produk);
@@ -53,8 +62,15 @@ async function muatSemuaHalaman(lokasi: Koordinat, sinyal?: AbortSignal) {
   return { produk, pasar: pasar as PasarKatalog };
 }
 
-async function muatKategori(sinyal?: AbortSignal): Promise<ChipKategori[]> {
-  const respons = await ambilJson<DaftarKategoriApi>("/api/catalog/categories", undefined, sinyal);
+async function muatKategori(
+  lokasi: Koordinat,
+  sinyal?: AbortSignal,
+): Promise<ChipKategori[]> {
+  const respons = await ambilJson<DaftarKategoriApi>(
+    "/api/catalog/categories",
+    { latitude: lokasi.latitude, longitude: lokasi.longitude },
+    sinyal,
+  );
   return respons.data.map(petaKategori);
 }
 
@@ -74,7 +90,11 @@ function valid(x: unknown): x is Katalog {
   return (
     Array.isArray(k.produk) &&
     k.produk.every(
-      (p) => !!p && typeof p === "object" && typeof (p as { id?: unknown }).id === "string" && typeof (p as { harga?: unknown }).harga === "number"
+      (p) =>
+        !!p &&
+        typeof p === "object" &&
+        typeof (p as { id?: unknown }).id === "string" &&
+        typeof (p as { harga?: unknown }).harga === "number",
     ) &&
     !!k.pasar &&
     typeof k.pasar === "object" &&
@@ -87,15 +107,21 @@ export const apiProdukRepository: ProdukRepository = {
   async muatKatalog(lokasi, sinyal) {
     const [{ produk, pasar }, kategoriApi] = await Promise.all([
       muatSemuaHalaman(lokasi, sinyal),
-      muatKategori(sinyal).catch(() => null),
+      muatKategori(lokasi, sinyal).catch(() => null),
     ]);
     const adaProduk = new Set(produk.map((p) => String(p.idKategori)));
-    const kategori = (kategoriApi ?? kategoriDariProduk(produk)).filter((k) => adaProduk.has(k.id));
+    const kategori = (kategoriApi ?? kategoriDariProduk(produk)).filter((k) =>
+      adaProduk.has(k.id),
+    );
     return { produk, pasar, kategori, diperbarui: Date.now() };
   },
 
   async muatDetail(id, sinyal) {
-    const respons = await ambilJson<DetailProdukApi>(`/api/catalog/products/${encodeURIComponent(id)}`, undefined, sinyal);
+    const respons = await ambilJson<DetailProdukApi>(
+      `/api/catalog/products/${encodeURIComponent(id)}`,
+      undefined,
+      sinyal,
+    );
     return petaDetail(respons);
   },
 
