@@ -1,6 +1,5 @@
 import { ScrollView, View, Text, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
-import { DAFTAR_PRODUK } from "@/data/produk";
 import { colors } from "@/theme";
 import HeaderAddress from "@/components/beranda/headeraddress";
 import SearchBar from "@/components/beranda/searchbar";
@@ -8,6 +7,8 @@ import PromoCarousel from "@/components/beranda/promocarousel";
 import KiosStatusCard from "@/components/beranda/kiosstatuscard";
 import MenuGrid, { MenuItem } from "@/components/beranda/menugrid";
 import KartuProduk from "@/components/produk/kartuproduk";
+import KatalogState from "@/components/produk/katalogstate";
+import { useKatalog } from "@/context/katalog";
 import { useAlamat } from "@/context/alamat";
 import { useFavorit } from "@/context/favorit";
 import { useKeranjang } from "@/context/keranjang";
@@ -20,6 +21,7 @@ export default function Beranda() {
   const { terpilih, memuat } = useAlamat();
   const { jumlahBaris } = useKeranjang();
   const { isFavorit, toggle } = useFavorit();
+  const { produk: daftarProduk, status, pesanGalat, muatUlang } = useKatalog();
 
   const menu: MenuItem[] = menuItems.map(({ href, ...item }) => ({
     ...item,
@@ -66,8 +68,12 @@ export default function Beranda() {
             <Text style={styles.sectionTitle}>{TEKS.produk.rekomendasi}</Text>
           </View>
 
+          {daftarProduk.length === 0 ? (
+            <KatalogState galat={status === "galat"} pesan={pesanGalat} onUlang={muatUlang} />
+          ) : null}
+
           <View style={styles.productGrid}>
-            {DAFTAR_PRODUK.map((produk) => (
+            {daftarProduk.map((produk) => (
               <KartuProduk
                 key={produk.id}
                 produk={produk}

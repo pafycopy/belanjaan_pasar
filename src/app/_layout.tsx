@@ -8,29 +8,31 @@ import { PenilaianProvider } from "@/context/penilaian";
 import { PoinProvider } from "@/context/poin";
 import { ProfilProvider } from "@/context/profil";
 import { VoucherProvider } from "@/context/voucher";
-import { SesiProvider } from "@/context/sesi";
+import { KatalogProvider } from "@/context/katalog";
 
 export default function RootLayout() {
   return (
     <SesiProvider>
     <AlamatProvider>
-      <ProfilProvider>
-        <PoinProvider>
-          <VoucherProvider>
-            <KeranjangProvider>
-              <FavoritProvider>
-                <PesananProvider>
-                  <PenilaianProvider>
-                    <NgebelanjainProvider>
-                      <Stack screenOptions={{ headerShown: false }} />
-                    </NgebelanjainProvider>
-                  </PenilaianProvider>
-                </PesananProvider>
-              </FavoritProvider>
-            </KeranjangProvider>
-          </VoucherProvider>
-        </PoinProvider>
-      </ProfilProvider>
+      <KatalogProvider>
+        <ProfilProvider>
+          <PoinProvider>
+            <VoucherProvider>
+              <KeranjangProvider>
+                <FavoritProvider>
+                  <PesananProvider>
+                    <PenilaianProvider>
+                      <NgebelanjainProvider>
+                        <Stack screenOptions={{ headerShown: false }} />
+                      </NgebelanjainProvider>
+                    </PenilaianProvider>
+                  </PesananProvider>
+                </FavoritProvider>
+              </KeranjangProvider>
+            </VoucherProvider>
+          </PoinProvider>
+        </ProfilProvider>
+      </KatalogProvider>
     </AlamatProvider>
     </SesiProvider>
   );

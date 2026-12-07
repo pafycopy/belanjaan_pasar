@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import KartuProduk from "@/components/produk/kartuproduk";
-import { DAFTAR_PRODUK } from "@/data/produk";
+import { useKatalog } from "@/context/katalog";
 import { useFavorit } from "@/context/favorit";
 import { pencarianRepository } from "@/services/pencarianrepository";
 import { colors, radius, spacing } from "@/theme";
@@ -29,6 +29,7 @@ export default function SearchScreen() {
   const [kata, setKata] = useState("");
   const [riwayat, setRiwayat] = useState<string[]>([]);
   const { isFavorit, toggle } = useFavorit();
+  const { produk: daftarProduk } = useKatalog();
 
   useEffect(() => {
     let aktif = true;
@@ -41,11 +42,11 @@ export default function SearchScreen() {
   }, []);
 
   const hasil = useMemo(
-    () => saringProduk(DAFTAR_PRODUK, kata, "semua"),
-    [kata]
+    () => saringProduk(daftarProduk, kata, "semua"),
+    [daftarProduk, kata]
   );
   const sedangMencari = kata.trim().length > 0;
-  const produkTampil = sedangMencari ? hasil : DAFTAR_PRODUK;
+  const produkTampil = sedangMencari ? hasil : daftarProduk;
 
   const simpanRiwayat = async (teks: string) => {
     const berikutnya = [

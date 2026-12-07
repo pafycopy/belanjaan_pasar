@@ -10,9 +10,10 @@ import KartuFavorit from "@/components/favorit/kartufavorit";
 import KonfirmasiHapusFavorit from "@/components/favorit/konfirmasihapusfavorit";
 import ScreenState from "@/components/ui/screenstate";
 import { promos } from "@/data/beranda";
-import { FILTER_FAVORIT, FILTER_FAVORIT_SEMUA } from "@/data/favorit";
+import { FILTER_FAVORIT_SEMUA, FILTER_FAVORIT_TETAP } from "@/data/favorit";
 import { JUMLAH_NOTIFIKASI_BARU } from "@/data/notifikasi";
-import { DAFTAR_PRODUK } from "@/data/produk";
+import { KATEGORI_PRODUK_SEMUA } from "@/data/produk";
+import { useKatalog } from "@/context/katalog";
 import { TEKS } from "@/data/teks";
 import { useFavorit } from "@/context/favorit";
 import { produkDariIds, saringFavorit } from "@/utils/favorit";
@@ -24,13 +25,18 @@ const T = TEKS.favorit;
 export default function FavoritScreen() {
   const router = useRouter();
   const { ids, jumlah, memuat, hapus } = useFavorit();
+  const { semua, kategori } = useKatalog();
   const [cari, setCari] = useState("");
   const [filter, setFilter] = useState(FILTER_FAVORIT_SEMUA);
   const [targetHapus, setTargetHapus] = useState<Produk | null>(null);
 
   const daftarFavorit = useMemo(
-    () => saringFavorit(produkDariIds(ids, DAFTAR_PRODUK), cari, filter),
-    [ids, cari, filter]
+    () => saringFavorit(produkDariIds(ids, semua), cari, filter),
+    [ids, semua, cari, filter]
+  );
+  const filterFavorit = useMemo(
+    () => [...FILTER_FAVORIT_TETAP, ...kategori.filter((k) => k.id !== KATEGORI_PRODUK_SEMUA)],
+    [kategori]
   );
   const belumAdaFavorit = ids.length === 0;
 
@@ -73,7 +79,7 @@ export default function FavoritScreen() {
         </View>
 
         <View style={styles.filters}>
-          <ChipGroup items={FILTER_FAVORIT} selectedId={filter} onSelect={setFilter} scroll />
+          <ChipGroup items={filterFavorit} selectedId={filter} onSelect={setFilter} scroll />
         </View>
 
         {memuat ? (

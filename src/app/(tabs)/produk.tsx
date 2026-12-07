@@ -11,10 +11,12 @@ import ChipGroup from "@/components/ui/chipgroup";
 import ScreenState from "@/components/ui/screenstate";
 import PromoHariIni from "@/components/produk/promohariini";
 import KartuProduk, { LEBAR_KARTU_GESER } from "@/components/produk/kartuproduk";
+import KatalogState from "@/components/produk/katalogstate";
+import { useKatalog } from "@/context/katalog";
 import { useKeranjang } from "@/context/keranjang";
 import { useFavorit } from "@/context/favorit";
 import { JAM_KIOS } from "@/data/beranda";
-import { DAFTAR_PRODUK, KATEGORI_PRODUK, KATEGORI_PRODUK_SEMUA } from "@/data/produk";
+import { KATEGORI_PRODUK_SEMUA } from "@/data/produk";
 import { JUDUL_PRODUK_TERLARIS } from "@/data/terlaris";
 import { TEKS } from "@/data/teks";
 import { adaPromo, saringProduk } from "@/utils/produk";
@@ -35,21 +37,22 @@ export default function ProdukScreen() {
   const { jumlahBaris } = useKeranjang();
   const { pesanan } = usePesanan();
   const { isFavorit, toggle } = useFavorit();
+  const { produk: daftarProduk, kategori: daftarKategori, status, pesanGalat, muatUlang } = useKatalog();
 
   const [kategori, setKategori] = useState(KATEGORI_PRODUK_SEMUA);
 
   // Semua produk katalog tetap ditampilkan; produk dengan penjualan tertinggi
   // dalam 30 hari terakhir ditempatkan lebih dahulu.
   const produkTerlaris = useMemo(
-    () => urutkanProdukTerlaris(DAFTAR_PRODUK, pesanan),
-    [pesanan]
+    () => urutkanProdukTerlaris(daftarProduk, pesanan),
+    [daftarProduk, pesanan]
   );
 
-  const produkPromo = useMemo(() => DAFTAR_PRODUK.filter(adaPromo), []);
+  const produkPromo = useMemo(() => daftarProduk.filter(adaPromo), [daftarProduk]);
 
   const daftar = useMemo(
-    () => saringProduk(DAFTAR_PRODUK, "", kategori),
-    [kategori]
+    () => saringProduk(daftarProduk, "", kategori),
+    [daftarProduk, kategori]
   );
 
   const keDetail = (id: string) =>
@@ -85,6 +88,7 @@ export default function ProdukScreen() {
           </Pressable>
         </View>
 
+        {produkTerlaris.length > 0 ? (
         <View style={styles.seksi}>
           <JudulSeksi judul={JUDUL_PRODUK_TERLARIS} />
           <FlatList
@@ -104,6 +108,7 @@ export default function ProdukScreen() {
             )}
           />
         </View>
+        ) : null}
 
         {produkPromo.length > 0 ? (
           <View style={styles.seksi}>
@@ -118,7 +123,7 @@ export default function ProdukScreen() {
         ) : null}
 
         <View style={styles.filters}>
-          <ChipGroup items={KATEGORI_PRODUK} selectedId={kategori} onSelect={setKategori} scroll />
+          <ChipGroup items={daftarKategori} selectedId={kategori} onSelect={setKategori} scroll />
         </View>
 
         {daftar.length > 0 ? (
@@ -133,8 +138,10 @@ export default function ProdukScreen() {
               />
             ))}
           </View>
-        ) : (
+        ) : status === "siap" ? (
           <ScreenState message={T.kosong} />
+        ) : (
+          <KatalogState galat={status === "galat"} pesan={pesanGalat} onUlang={muatUlang} />
         )}
       </ScrollView>
     </View>
