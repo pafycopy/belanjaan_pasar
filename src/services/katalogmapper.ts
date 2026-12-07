@@ -62,6 +62,7 @@ export function petaProduk(api: ProdukApi): ProdukKatalog {
     nama: api.name,
     harga,
     hargaCoret: adaPromo ? coret : undefined,
+    persenDiskon: adaPromo ? (angka(api.discount_percent) ?? undefined) : undefined,
     satuan: api.unit || undefined,
     toko: api.market.name,
     gambar: api.image_url ? { uri: api.image_url } : undefined,

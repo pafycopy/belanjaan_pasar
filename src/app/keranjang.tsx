@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useMemo, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import HeaderHijau from "@/components/ui/headerhijau";
 import FooterBar from "@/components/ui/footerbar";
@@ -26,9 +26,6 @@ const GAMBAR_KOSONG = require("../../assets/images/keranjang/empty-cart.svg");
 export default function Keranjang() {
   const router = useRouter();
   const { item, memuat, ubahJumlah, hapus } = useKeranjang();
-  const { terpilih } = useAlamat();
-  const jarakAlamat = terpilih ? jarakKePasar(terpilih) : null;
-  const diLuarJangkauan = jarakAlamat !== null && !dalamJangkauan(jarakAlamat);
   const [dipilih, setDipilih] = useState<ReadonlySet<string>>(new Set());
   const {produk: daftarProduk, versi } = useKatalog();
   const [terscroll, setTerscroll] = useState(false);
@@ -55,10 +52,6 @@ export default function Keranjang() {
   // Pilihan metode dan pembuatan tagihan ada di halaman Pembayaran (/checkout)
   const checkout = () => {
     if (!adaDipilih) return;
-    if (diLuarJangkauan) {
-      Alert.alert("Lokasi Anda berada di luar jangkauan kami", "Checkout tidak tersedia untuk alamat ini. Ganti ke alamat yang lebih dekat dengan pasar.");
-      return;
-    }
     router.push({
       pathname: "/checkout",
       params: { uids: barisDipilih.map(({ item: i }) => i.uid).join(",") },
@@ -100,12 +93,6 @@ export default function Keranjang() {
             scrollEventThrottle={16}
             onScroll={(e) => setTerscroll(e.nativeEvent.contentOffset.y > 4)}
           >
-            {diLuarJangkauan && jarakAlamat !== null ? (
-              <View style={styles.section}>
-                <PeringatanJangkauan jarakKm={jarakAlamat} onUbah={() => router.push("/alamat")} />
-              </View>
-            ) : null}
-
             <View style={[styles.section, styles.sectionPertama]}>
               <View style={styles.sectionHeader}>
                 <Text style={styles.sectionTitle}>{T.pesananSaya}</Text>
@@ -135,7 +122,7 @@ export default function Keranjang() {
               total={adaDipilih ? total : undefined}
               label={T.ringkasan.checkout(barisDipilih.length)}
               onPress={checkout}
-              disabled={!adaDipilih || diLuarJangkauan}
+              disabled={!adaDipilih}
             />
           </FooterBar>
         </>
