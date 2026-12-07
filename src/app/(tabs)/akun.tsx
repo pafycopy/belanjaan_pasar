@@ -11,6 +11,8 @@ import { useAlamat } from "@/context/alamat";
 import { usePoin } from "@/context/poin";
 import { useVoucher } from "@/context/voucher";
 import { useProfil } from "@/context/profil";
+import { useSesi } from "@/context/sesi";
+import { keWelcome } from "@/utils/navigasi";
 import { GRUP_MENU_AKUN, MenuAkun } from "@/data/akun";
 import { TEKS } from "@/data/teks";
 import { colors, radius, spacing } from "@/theme";
@@ -26,11 +28,25 @@ export default function AkunScreen() {
   const { total: totalPoin } = usePoin();
   const { milik } = useVoucher();
   const { profil, memuat: profilMemuat } = useProfil();
+  const { setMasuk } = useSesi();
 
   const alamatHeader = memuat ? TEKS.header.memuat : terpilih ? terpilih.jalan : TEKS.header.kosong;
   const versi = Constants.expoConfig?.version ?? "-";
 
   const segera = (nama: string) => Alert.alert(T.segera.judul, T.segera.pesan(nama));
+
+  const keluar = () =>
+    Alert.alert("Keluar dari akun?", "Kamu perlu masuk lagi untuk melanjutkan belanja.", [
+      { text: "Batal", style: "cancel" },
+      {
+        text: "Keluar",
+        style: "destructive",
+        onPress: async () => {
+          await setMasuk(false);
+          keWelcome(router);
+        },
+      },
+    ]);
 
   const bukaMenu = (m: MenuAkun) => (m.href ? router.push(m.href) : segera(m.label));
 
@@ -74,7 +90,7 @@ export default function AkunScreen() {
             </GrupMenu>
           ))}
 
-          <Pressable onPress={() => segera(T.keluar)} style={styles.keluar} accessibilityRole="button">
+          <Pressable onPress={keluar} style={styles.keluar} accessibilityRole="button">
             <Ionicons name="log-out-outline" size={18} color={colors.danger} />
             <Text style={styles.keluarTeks}>{T.keluar}</Text>
           </Pressable>

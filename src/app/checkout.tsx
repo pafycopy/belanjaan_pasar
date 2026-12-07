@@ -12,6 +12,8 @@ import OpsiPengiriman from "@/components/keranjang/pengiriman";
 import ProdukCheckout from "@/components/checkout/produkcheckout";
 import RingkasanPembayaran from "@/components/keranjang/ringkasanpembayaran";
 import { useAlamat } from "@/context/alamat";
+import PeringatanJangkauan from "@/components/keranjang/peringatanjangkauan";
+import { dalamJangkauan, jarakKePasar } from "@/utils/jarak";
 import { useKeranjang } from "@/context/keranjang";
 import { useKatalog } from "@/context/katalog";
 import {
@@ -46,6 +48,8 @@ export default function Checkout() {
   const [membuatTagihan, setMembuatTagihan] = useState(false);
 
   const antar = pengiriman === "antar";
+  const jarakAlamat = terpilih ? jarakKePasar(terpilih) : null;
+  const diLuarJangkauan = jarakAlamat !== null && !dalamJangkauan(jarakAlamat);
 
   // Hanya produk yang dipilih di keranjang (daftar uid dikirim lewat parameter halaman)
   const daftarUid = useMemo(() => (uids ? uids.split(",") : []), [uids]);
@@ -60,6 +64,10 @@ export default function Checkout() {
 
   const bayar = async () => {
     if (membuatTagihan || baris.length === 0) return;
+    if (diLuarJangkauan) {
+      Alert.alert("Lokasi Anda berada di luar jangkauan kami", "Checkout tidak tersedia untuk alamat ini. Ganti ke alamat yang lebih dekat dengan pasar.");
+      return;
+    }
     if (antar && !terpilih) {
       Alert.alert("Alamat belum dipilih", "Pilih alamat pengantaran terlebih dahulu.", [
         { text: "Pilih alamat", onPress: () => router.push({ pathname: "/alamat", params: { fromCheckout: "1" } }) },
@@ -106,6 +114,15 @@ export default function Checkout() {
       ) : (
         <>
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+            {diLuarJangkauan && jarakAlamat !== null ? (
+              <View style={[styles.section, styles.sectionBerat, styles.padBanner]}>
+                <PeringatanJangkauan
+                  jarakKm={jarakAlamat}
+                  onUbah={() => router.push({ pathname: "/alamat", params: { fromCheckout: "1" } })}
+                />
+              </View>
+            ) : null}
+
             <View style={[styles.section, styles.sectionBerat]}>
               <KapasitasBerat beratGram={beratGram} kapasitasKg={KAPASITAS_KERANJANG_KG} />
             </View>
@@ -144,7 +161,7 @@ export default function Checkout() {
               total={tagihan.total}
               label={T.ringkasan.bayar}
               onPress={() => void bayar()}
-              disabled={membuatTagihan}
+              disabled={membuatTagihan || diLuarJangkauan}
             />
           </FooterBar>
         </>
@@ -158,5 +175,6 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.lg },
   section: { paddingHorizontal: spacing.lg, marginTop: spacing.md },
   sectionBerat: { paddingHorizontal: 0, marginTop: spacing.md },
+  padBanner: { paddingHorizontal: spacing.lg },
   sectionTitle: { fontSize: 14, fontWeight: "700", color: colors.text },
 });

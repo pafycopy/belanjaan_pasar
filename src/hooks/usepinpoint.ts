@@ -127,6 +127,7 @@ export function usePinpoint({ mapRef, existing, titikPencarian, bukaDiGps }: Ops
   });
 
   return {
+    titik,
     wilayahAwal,
     adaIzin,
     mencari,

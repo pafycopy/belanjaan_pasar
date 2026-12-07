@@ -1,4 +1,3 @@
-import { useProfil } from "@/context/profil";
 import { DETIK_KIRIM_ULANG, otpService, PANJANG_OTP } from "@/services/otpservice";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -24,7 +23,6 @@ const formatWaktu = (detik: number) =>
 
 export default function VerifikasiScreen() {
   const router = useRouter();
-  const { simpan } = useProfil();
   const { email = "", nama = "", telepon = "" } = useLocalSearchParams<{
     email?: string;
     nama?: string;
@@ -56,8 +54,11 @@ export default function VerifikasiScreen() {
         inputRef.current?.focus();
         return;
       }
-      await simpan({ nama, telepon, fotoUri: null });
-      router.replace("/(tabs)");
+      // OTP benar -> lanjut tentukan alamat. Akun baru jadi aktif setelah lokasi lolos cek jarak.
+      router.replace({
+        pathname: "/lokasi-awal",
+        params: { lanjut: "register", email, nama, telepon },
+      });
     } catch {
       Alert.alert("Gagal", "Kode belum dapat diverifikasi. Coba lagi.");
       setKode("");

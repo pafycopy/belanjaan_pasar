@@ -8,12 +8,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useProfil } from "@/context/profil";
+import { useAlamat } from "@/context/alamat";
 
 const GREEN = "#006b32";
 
 export default function LoginScreen() {
   const router = useRouter();
   const { profil } = useProfil();
+  const { memuat } = useAlamat();
   const [identifier, setIdentifier] = useState(profil.telepon);
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -23,7 +25,9 @@ export default function LoginScreen() {
       Alert.alert("Data belum lengkap", "Masukkan nomor WhatsApp/email dan kata sandi.");
       return;
     }
-    router.replace("/(tabs)");
+    if (memuat) return;
+    // Setiap login wajib menentukan titik alamat di peta (dicek jaraknya ke pasar)
+    router.push({ pathname: "/lokasi-awal", params: { lanjut: "login" } });
   };
 
   return (
