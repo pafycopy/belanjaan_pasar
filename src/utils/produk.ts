@@ -1,4 +1,5 @@
-import { DAFTAR_PRODUK, KATEGORI_PRODUK_SEMUA } from "@/data/produk";
+import { KATEGORI_PRODUK_SEMUA } from "@/data/produk";
+import { katalogStore } from "@/services/katalogstore";
 import { Produk } from "@/types/produk";
 import { formatRibuan } from "@/utils/angka";
 
@@ -8,7 +9,7 @@ export function formatHarga(harga: number): string {
 }
 
 export function cariProduk(id?: string): Produk | undefined {
-  return id ? DAFTAR_PRODUK.find((p) => p.id === id) : undefined;
+  return id ? katalogStore.ambil(id) : undefined;
 }
 
 export function hitungSubtotal(harga: number, jumlah: number): number {

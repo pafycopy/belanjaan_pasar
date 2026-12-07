@@ -13,6 +13,7 @@ import ProdukCheckout from "@/components/checkout/produkcheckout";
 import RingkasanPembayaran from "@/components/keranjang/ringkasanpembayaran";
 import { useAlamat } from "@/context/alamat";
 import { useKeranjang } from "@/context/keranjang";
+import { useKatalog } from "@/context/katalog";
 import {
   IdMetode,
   METODE_BAWAAN,
@@ -39,6 +40,7 @@ export default function Checkout() {
   const { uids } = useLocalSearchParams<Params>();
   const { item, memuat } = useKeranjang();
   const { terpilih } = useAlamat();
+  const { versi } = useKatalog();
   const [pengiriman, setPengiriman] = useState<"antar" | "ambil">(PENGIRIMAN_BAWAAN);
   const [metode, setMetode] = useState<IdMetode>(METODE_BAWAAN);
   const [membuatTagihan, setMembuatTagihan] = useState(false);
@@ -49,7 +51,7 @@ export default function Checkout() {
   const daftarUid = useMemo(() => (uids ? uids.split(",") : []), [uids]);
   const baris = useMemo(
     () => barisDenganProduk(item, cariProduk).filter(({ item: i }) => daftarUid.includes(i.uid)),
-    [item, daftarUid]
+    [item, daftarUid, versi]
   );
 
   const beratGram = hitungBeratGram(baris);

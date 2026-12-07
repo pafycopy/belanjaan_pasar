@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, radius, spacing } from "@/theme";
 import { TEKS } from "@/data/teks";
 import { PILIHAN_JUMLAH_BAWAAN, SATUAN_BAWAAN } from "@/data/produk";
+import { useKatalog } from "@/context/katalog";
 import { useKeranjang } from "@/context/keranjang";
+import { ApiError } from "@/services/api";
 import { useFavorit } from "@/context/favorit";
 import { Produk } from "@/types/produk";
 import { cariProduk, hitungSubtotal } from "@/utils/produk";
@@ -24,12 +26,37 @@ const T = TEKS.produk;
 
 export default function DetailProduk() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { muatDetail } = useKatalog(); // juga membuat layar ini ikut diperbarui saat penyimpan produk berubah
   const produk = cariProduk(id);
+  const [status, setStatus] = useState<"memuat" | "siap" | "tidakAda" | "galat">(produk ? "siap" : "memuat");
+
+  // Ambil detail terbaru (deskripsi, harga, stok). Produk yang belum ada di cache (mis. dari tautan) juga dimuat di sini.
+  useEffect(() => {
+    if (!id) return;
+    let aktif = true;
+    muatDetail(id)
+      .then(() => aktif && setStatus("siap"))
+      .catch((error: unknown) => {
+        if (!aktif) return;
+        setStatus(error instanceof ApiError && error.status === 404 ? "tidakAda" : "galat");
+      });
+    return () => {
+      aktif = false;
+    };
+  }, [id, muatDetail]);
+
+  const tampilkan = produk && status !== "tidakAda" ? produk : undefined;
 
   return (
     <View style={styles.screen}>
-      <HeaderHijau kanan={produk ? <TombolBagikan produk={produk} /> : undefined} />
-      {produk ? <IsiDetail produk={produk} /> : <ScreenState message={T.tidakDitemukan} />}
+      <HeaderHijau kanan={tampilkan ? <TombolBagikan produk={tampilkan} /> : undefined} />
+      {tampilkan ? (
+        <IsiDetail produk={tampilkan} />
+      ) : status === "memuat" ? (
+        <ScreenState loading />
+      ) : (
+        <ScreenState message={status === "galat" ? "Produk belum bisa dimuat. Periksa koneksi internet Anda." : T.tidakDitemukan} />
+      )}
     </View>
   );
 }

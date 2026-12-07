@@ -46,7 +46,10 @@
           "photosPermission": "Izinkan Belanjaan Pasar mengakses foto untuk digunakan sebagai foto profil.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

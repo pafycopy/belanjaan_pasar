@@ -9,7 +9,7 @@ import KapasitasBerat from "@/components/keranjang/kapasitasberat";
 import RingkasanPembayaran from "@/components/keranjang/ringkasanpembayaran";
 import RekomendasiProduk from "@/components/keranjang/rekomendasiproduk";
 import { useKeranjang } from "@/context/keranjang";
-import { DAFTAR_PRODUK } from "@/data/produk";
+import { useKatalog } from "@/context/katalog";
 import { KAPASITAS_KERANJANG_KG } from "@/data/keranjang";
 import { TEKS } from "@/data/teks";
 import {
@@ -27,9 +27,10 @@ export default function Keranjang() {
   const router = useRouter();
   const { item, memuat, ubahJumlah, hapus } = useKeranjang();
   const [dipilih, setDipilih] = useState<ReadonlySet<string>>(new Set());
+  const {produk: daftarProduk, versi } = useKatalog();
   const [terscroll, setTerscroll] = useState(false);
 
-  const baris = useMemo(() => barisDenganProduk(item, cariProduk), [item]);
+  const baris = useMemo(() => barisDenganProduk(item, cariProduk), [item, versi]);
   const kosong = !memuat && baris.length === 0;
 
   // Hanya produk yang dipilih (radio) yang dihitung berat dan tagihannya
@@ -73,7 +74,7 @@ export default function Keranjang() {
           </View>
 
           <RekomendasiProduk
-            produk={DAFTAR_PRODUK}
+            produk={daftarProduk}
             onPress={(produk) => router.push({ pathname: "/produk/[id]", params: { id: produk.id } })}
           />
         </ScrollView>
