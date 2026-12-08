@@ -8,7 +8,8 @@
     "scheme": "belanjaanpasarapp",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.shofy.belanjaanpasarapp"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +19,11 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.shofy.belanjaanpasarapp"
+      "package": "com.shofy.belanjaanpasarapp",
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
     },
     "web": {
       "output": "server",
@@ -30,6 +35,12 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "Izinkan Belanjaan Pasar mengakses lokasi untuk menentukan alamat pengantaran."
+        }
+      ],
+      [
+        "@rnmapbox/maps",
+        {
+          "RNMapboxMapsVersion": "11.20.1"
         }
       ],
       [
