@@ -7,4 +7,4 @@ export const PASAR = {
 } as const;
 
 // Pengguna hanya bisa masuk / daftar bila alamatnya paling jauh sekian km dari pasar
-export const BATAS_JARAK_KM = 8;
+export const BATAS_JARAK_KM = 7;

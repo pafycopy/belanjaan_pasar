@@ -2,16 +2,32 @@
 // Alamat server diatur lewat EXPO_PUBLIC_API_URL (lihat .env.example); bawaannya server produksi.
 
 // export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "https://api.belanjaanpasar.com").replace(/\/+$/, "");
-export const API_URL = (process.env.EXPO_LOKAL_API_URL ?? "http://10.0.2.2:8000").replace(/\/+$/, "");
+export const API_URL = (process.env.EXPO_PUBLIC_API_LOKAL_URL ?? "http://10.0.2.2:8000").replace(/\/+$/, "");
 
 const BATAS_WAKTU_MS = 15000;
 
+// Token login (Sanctum). Diisi oleh SesiProvider; bila ada, otomatis dikirim di setiap permintaan.
+let tokenAktif: string | null = null;
+export function setTokenApi(token: string | null) {
+  tokenAktif = token;
+}
+
 export class ApiError extends Error {
   readonly status: number; // 0 = gagal terhubung / waktu habis
-  constructor(status: number, message: string) {
+  readonly kode?: string; // error_code dari backend, mis. "EMAIL_NOT_VERIFIED"
+  readonly galat?: Record<string, string[]>; // galat per kolom (respons 422)
+  readonly data?: unknown; // isi respons apa adanya
+  constructor(
+    status: number,
+    message: string,
+    rinci?: { kode?: string; galat?: Record<string, string[]>; data?: unknown },
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.kode = rinci?.kode;
+    this.galat = rinci?.galat;
+    this.data = rinci?.data;
   }
 }
 
@@ -25,11 +41,13 @@ function susunQuery(query?: Query): string {
   return bagian.length > 0 ? `?${bagian.join("&")}` : "";
 }
 
+type Opsi = { metode: "GET" | "POST"; query?: Query; body?: unknown; sinyal?: AbortSignal };
+
 /**
- * GET JSON dari backend. Melempar ApiError bila gagal.
+ * Panggilan dasar ke backend. Melempar ApiError bila gagal.
  * Bila `sinyal` dibatalkan oleh pemanggil, error aslinya (AbortError) diteruskan apa adanya.
  */
-export async function ambilJson<T>(path: string, query?: Query, sinyal?: AbortSignal): Promise<T> {
+async function panggil<T>(path: string, { metode, query, body, sinyal }: Opsi): Promise<T> {
   const pengendali = new AbortController();
   const batalkan = () => pengendali.abort();
   if (sinyal?.aborted) batalkan();
@@ -39,8 +57,14 @@ export async function ambilJson<T>(path: string, query?: Query, sinyal?: AbortSi
   try {
     let res: Response;
     try {
+      const headers: Record<string, string> = { Accept: "application/json" };
+      if (body !== undefined) headers["Content-Type"] = "application/json";
+      if (tokenAktif) headers.Authorization = `Bearer ${tokenAktif}`;
+
       res = await fetch(`${API_URL}${path}${susunQuery(query)}`, {
-        headers: { Accept: "application/json" },
+        method: metode,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
         signal: pengendali.signal,
       });
     } catch (error) {
@@ -56,11 +80,23 @@ export async function ambilJson<T>(path: string, query?: Query, sinyal?: AbortSi
     }
 
     if (!res.ok) {
-      const pesan =
-        isi && typeof isi === "object" && typeof (isi as { message?: unknown }).message === "string"
-          ? (isi as { message: string }).message
-          : `Permintaan gagal (${res.status}).`;
-      throw new ApiError(res.status, pesan);
+      const obj = (isi && typeof isi === "object" ? isi : {}) as {
+        message?: unknown;
+        error_code?: unknown;
+        errors?: unknown;
+      };
+      throw new ApiError(
+        res.status,
+        typeof obj.message === "string" ? obj.message : `Permintaan gagal (${res.status}).`,
+        {
+          kode: typeof obj.error_code === "string" ? obj.error_code : undefined,
+          galat:
+            obj.errors && typeof obj.errors === "object"
+              ? (obj.errors as Record<string, string[]>)
+              : undefined,
+          data: isi,
+        },
+      );
     }
     return isi as T;
   } finally {
@@ -68,3 +104,11 @@ export async function ambilJson<T>(path: string, query?: Query, sinyal?: AbortSi
     sinyal?.removeEventListener("abort", batalkan);
   }
 }
+
+/** GET JSON dari backend. */
+export const ambilJson = <T>(path: string, query?: Query, sinyal?: AbortSignal) =>
+  panggil<T>(path, { metode: "GET", query, sinyal });
+
+/** POST JSON ke backend. */
+export const kirimJson = <T>(path: string, body?: unknown, sinyal?: AbortSignal) =>
+  panggil<T>(path, { metode: "POST", body: body ?? {}, sinyal });

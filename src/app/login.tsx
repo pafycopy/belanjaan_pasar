@@ -1,14 +1,25 @@
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import {
-  Alert, KeyboardAvoidingView, Platform, Pressable,
-  ScrollView, StyleSheet, Text, TextInput, View,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useProfil } from "@/context/profil";
 import { useAlamat } from "@/context/alamat";
+import { useSesi } from "@/context/sesi";
+import { ApiError } from "@/services/api";
+import { authService } from "@/services/authservice";
+import { otpService } from "@/services/otpservice";
 
 const GREEN = "#006b32";
 
@@ -19,20 +30,49 @@ export default function LoginScreen() {
   const [identifier, setIdentifier] = useState(profil.telepon);
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
+  const { simpanToken } = useSesi();
+  const [memproses, setMemproses] = useState(false);
 
-  const masuk = () => {
+  const masuk = async () => {
     if (!identifier.trim() || !password) {
-      Alert.alert("Data belum lengkap", "Masukkan nomor WhatsApp/email dan kata sandi.");
+      Alert.alert(
+        "Data belum lengkap",
+        "Masukkan nomor WhatsApp/email dan kata sandi.",
+      );
       return;
     }
-    if (memuat) return;
-    // Setiap login wajib menentukan titik alamat di peta (dicek jaraknya ke pasar)
-    router.push({ pathname: "/lokasi-awal", params: { lanjut: "login" } });
+    if (memuat || memproses) return;
+    setMemproses(true);
+    try {
+      const { token } = await authService.masuk(identifier, password);
+      await simpanToken(token);
+      // Setiap login wajib menentukan titik alamat di peta (pasar ditentukan backend)
+      router.push({ pathname: "/lokasi-awal", params: { lanjut: "login" } });
+    } catch (error) {
+      if (error instanceof ApiError && error.kode === "EMAIL_NOT_VERIFIED") {
+        // Akun ada tapi belum verifikasi email: kirim kode baru lalu ke layar OTP
+        const email = (error.data as { email?: string } | null)?.email ?? "";
+        await otpService.kirim(email).catch(() => {});
+        router.push({ pathname: "/verifikasi", params: { email } });
+        return;
+      }
+      Alert.alert(
+        "Gagal masuk",
+        error instanceof ApiError
+          ? error.message
+          : "Belum bisa masuk. Coba lagi.",
+      );
+    } finally {
+      setMemproses(false);
+    }
   };
 
   return (
     <SafeAreaView style={s.safe}>
-      <KeyboardAvoidingView style={s.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView
+        style={s.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={s.content}
@@ -47,7 +87,11 @@ export default function LoginScreen() {
           <View style={s.card}>
             <Text style={s.label}>Nomor WhatsApp / Email</Text>
             <View style={s.field}>
-              <Ionicons name="phone-portrait-outline" size={18} color="#64706b" />
+              <Ionicons
+                name="phone-portrait-outline"
+                size={18}
+                color="#64706b"
+              />
               <TextInput
                 value={identifier}
                 onChangeText={setIdentifier}
@@ -71,7 +115,11 @@ export default function LoginScreen() {
                 style={s.input}
               />
               <Pressable onPress={() => setShow(!show)} hitSlop={10}>
-                <Ionicons name={show ? "eye-outline" : "eye-off-outline"} size={20} color="#65716c" />
+                <Ionicons
+                  name={show ? "eye-outline" : "eye-off-outline"}
+                  size={20}
+                  color="#65716c"
+                />
               </Pressable>
             </View>
 
@@ -80,14 +128,18 @@ export default function LoginScreen() {
               onPress={() =>
                 Alert.alert(
                   "Lupa Kata Sandi",
-                  "Fitur pemulihan kata sandi akan tersedia setelah layanan autentikasi terhubung."
+                  "Fitur pemulihan kata sandi akan tersedia setelah layanan autentikasi terhubung.",
                 )
               }
             >
               <Text style={s.forgot}>Lupa Kata Sandi?</Text>
             </Pressable>
 
-            <Pressable style={s.primary} onPress={masuk}>
+            <Pressable
+              style={[s.primary, memproses && { opacity: 0.6 }]}
+              onPress={masuk}
+              disabled={memproses}
+            >
               <Text style={s.primaryText}>Masuk Sekarang</Text>
             </Pressable>
           </View>
@@ -101,7 +153,10 @@ export default function LoginScreen() {
           <Pressable
             style={s.google}
             onPress={() =>
-              Alert.alert("Google", "Login Google perlu dikonfigurasi dengan layanan autentikasi.")
+              Alert.alert(
+                "Google",
+                "Login Google perlu dikonfigurasi dengan layanan autentikasi.",
+              )
             }
           >
             <Image
@@ -114,7 +169,15 @@ export default function LoginScreen() {
 
           <Text style={s.footer}>
             Belum punya akun?{" "}
-            <Text style={s.link} onPress={() => router.push("/register")}>
+            <Text
+              style={s.link}
+              onPress={() =>
+                router.push({
+                  pathname: "/lokasi-awal",
+                  params: { lanjut: "register" },
+                })
+              }
+            >
               Daftar di sini
             </Text>
           </Text>
@@ -127,37 +190,75 @@ export default function LoginScreen() {
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#faf9ff" },
   flex: { flex: 1 },
-  content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
+  content: {
+    flexGrow: 1,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 32,
+  },
   back: {
-    width: 42, height: 42, borderRadius: 21, backgroundColor: "white",
-    alignItems: "center", justifyContent: "center", alignSelf: "flex-start",
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "white",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "flex-start",
   },
   title: {
-    fontSize: 24, fontWeight: "800", color: "#20283b",
-    textAlign: "center", marginTop: 32, marginBottom: 28,
+    fontSize: 24,
+    fontWeight: "800",
+    color: "#20283b",
+    textAlign: "center",
+    marginTop: 32,
+    marginBottom: 28,
   },
   card: { backgroundColor: "white", borderRadius: 14, padding: 16 },
   label: { fontSize: 13, fontWeight: "700", color: "#20283b", marginBottom: 8 },
   field: {
-    height: 50, borderRadius: 10, backgroundColor: "#f0f1ff",
-    flexDirection: "row", alignItems: "center", paddingHorizontal: 12, gap: 10,
+    height: 50,
+    borderRadius: 10,
+    backgroundColor: "#f0f1ff",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    gap: 10,
   },
   input: { flex: 1, fontSize: 14, color: "#263247", paddingVertical: 0 },
   forgotWrap: { alignSelf: "flex-end", marginTop: 12, marginBottom: 18 },
   forgot: { fontSize: 12, color: GREEN, fontWeight: "700" },
   primary: {
-    height: 52, borderRadius: 10, backgroundColor: GREEN,
-    alignItems: "center", justifyContent: "center",
+    height: 52,
+    borderRadius: 10,
+    backgroundColor: GREEN,
+    alignItems: "center",
+    justifyContent: "center",
   },
   primaryText: { fontSize: 15, color: "white", fontWeight: "700" },
-  separator: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 26, marginBottom: 16 },
+  separator: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 26,
+    marginBottom: 16,
+  },
   line: { flex: 1, height: 1, backgroundColor: "#e3e3ea" },
   or: { fontSize: 12, color: "#85858d" },
   google: {
-    height: 50, borderRadius: 10, backgroundColor: "white",
-    alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10,
+    height: 50,
+    borderRadius: 10,
+    backgroundColor: "white",
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: 10,
   },
   googleText: { fontSize: 14, color: "#333", fontWeight: "600" },
-  footer: { textAlign: "center", fontSize: 13, color: "#74747d", marginTop: 28 },
+  footer: {
+    textAlign: "center",
+    fontSize: 13,
+    color: "#74747d",
+    marginTop: 28,
+  },
   link: { color: GREEN, fontWeight: "700" },
 });

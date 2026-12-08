@@ -1,4 +1,11 @@
-import { DETIK_KIRIM_ULANG, otpService, PANJANG_OTP } from "@/services/otpservice";
+import {
+  DETIK_KIRIM_ULANG,
+  otpService,
+  PANJANG_OTP,
+} from "@/services/otpservice";
+import { useSesi } from "@/context/sesi";
+import { ApiError } from "@/services/api";
+import { lokasiAwalStore } from "@/services/lokasiawalstore";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -18,18 +25,22 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const GREEN = "#006b32";
 
-const formatWaktu = (detik: number) =>
-  `00:${String(detik).padStart(2, "0")}`;
+const formatWaktu = (detik: number) => `00:${String(detik).padStart(2, "0")}`;
 
 export default function VerifikasiScreen() {
   const router = useRouter();
-  const { email = "", nama = "", telepon = "" } = useLocalSearchParams<{
+  const { simpanToken } = useSesi();
+  const {
+    email = "",
+    nama = "",
+    telepon = "",
+  } = useLocalSearchParams<{
     email?: string;
     nama?: string;
     telepon?: string;
   }>();
 
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ElementRef<typeof TextInput>>(null);
   const [kode, setKode] = useState("");
   const [fokus, setFokus] = useState(true);
   const [sisa, setSisa] = useState(DETIK_KIRIM_ULANG);
@@ -47,20 +58,40 @@ export default function VerifikasiScreen() {
     setMemeriksa(true);
     setGalat("");
     try {
-      const benar = await otpService.cek(email, nilai);
-      if (!benar) {
-        setGalat("Kode salah. Periksa kembali kode di email kamu.");
+      const hasil = await otpService.cek(email, nilai);
+      if (!hasil) {
+        setGalat(
+          "Kode salah atau sudah kedaluwarsa. Periksa kembali kode di email kamu.",
+        );
         setKode("");
         inputRef.current?.focus();
         return;
       }
-      // OTP benar -> lanjut tentukan alamat. Akun baru jadi aktif setelah lokasi lolos cek jarak.
-      router.replace({
-        pathname: "/lokasi-awal",
-        params: { lanjut: "register", email, nama, telepon },
-      });
-    } catch {
-      Alert.alert("Gagal", "Kode belum dapat diverifikasi. Coba lagi.");
+      // OTP benar -> simpan token. Akun jadi aktif setelah detail alamat disimpan.
+      await simpanToken(hasil.token);
+
+      // Lokasi sudah dicek di awal (lokasi-awal); lanjut isi detail alamat.
+      const draft = lokasiAwalStore.ambil();
+      if (draft) {
+        lokasiAwalStore.kosongkan();
+        router.replace({
+          pathname: "/alamat/detail" as const,
+          params: { ...draft, awal: "1", nama, telepon },
+        });
+      } else {
+        // Data lokasi hilang (mis. app ditutup di tengah alur): cek lokasi ulang.
+        router.replace({
+          pathname: "/lokasi-awal",
+          params: { lanjut: "login", nama, telepon },
+        });
+      }
+    } catch (error) {
+      Alert.alert(
+        "Gagal",
+        error instanceof ApiError
+          ? error.message
+          : "Kode belum dapat diverifikasi. Coba lagi.",
+      );
       setKode("");
     } finally {
       setMemeriksa(false);
@@ -85,8 +116,13 @@ export default function VerifikasiScreen() {
       setGalat("");
       setSisa(DETIK_KIRIM_ULANG);
       inputRef.current?.focus();
-    } catch {
-      Alert.alert("Gagal", "Kode belum dapat dikirim ulang. Coba lagi.");
+    } catch (error) {
+      Alert.alert(
+        "Gagal",
+        error instanceof ApiError
+          ? error.message
+          : "Kode belum dapat dikirim ulang. Coba lagi.",
+      );
     }
   };
 
@@ -113,7 +149,9 @@ export default function VerifikasiScreen() {
         >
           <View style={s.card}>
             <Text style={s.title}>Masukkan Kode OTP</Text>
-            <Text style={s.subtitle}>Kode 6 digit telah terkirim via Email ke:</Text>
+            <Text style={s.subtitle}>
+              Kode 6 digit telah terkirim via Email ke:
+            </Text>
 
             <View style={s.emailPill}>
               <Ionicons name="checkmark-circle" size={18} color={GREEN} />
@@ -132,10 +170,7 @@ export default function VerifikasiScreen() {
           </View>
 
           {/* Kotak OTP: satu TextInput tersembunyi menampung ketikan */}
-          <Pressable
-            style={s.otpRow}
-            onPress={() => inputRef.current?.focus()}
-          >
+          <Pressable style={s.otpRow} onPress={() => inputRef.current?.focus()}>
             {Array.from({ length: PANJANG_OTP }).map((_, i) => {
               const digit = kode[i] ?? "";
               const sedangAktif = fokus && !memeriksa && i === aktif;
@@ -235,7 +270,12 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  back: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  back: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   headerTitle: { fontSize: 17, fontWeight: "700", color: "#20283b" },
   content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 },
   card: { backgroundColor: "white", borderRadius: 14, padding: 16 },
