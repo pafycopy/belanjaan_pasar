@@ -54,6 +54,7 @@ export function KatalogProvider({ children }: { children: ReactNode }) {
   // Alamat terpilih menentukan pasar terdekat; tanpa alamat dipakai titik pasar acuan.
   const latitude = terpilih?.latitude ?? LOKASI_CADANGAN.latitude;
   const longitude = terpilih?.longitude ?? LOKASI_CADANGAN.longitude;
+  const pasarId = terpilih?.pasarId;
 
   // 1) Muat cache dari HP dulu, supaya keranjang / favorit langsung bisa mencari produknya.
   useEffect(() => {
@@ -80,7 +81,7 @@ export function KatalogProvider({ children }: { children: ReactNode }) {
     setStatus("memuat");
 
     produkRepository
-      .muatKatalog({ latitude, longitude }, pembatal.signal)
+      .muatKatalog({ latitude, longitude, pasarId }, pembatal.signal)
       .then((baru) => {
         katalogStore.isi(baru.produk);
         setKatalog(baru);
@@ -100,7 +101,7 @@ export function KatalogProvider({ children }: { children: ReactNode }) {
       });
 
     return () => pembatal.abort();
-  }, [hidrasi, memuatAlamat, latitude, longitude, percobaan]);
+  }, [hidrasi, memuatAlamat, latitude, longitude, pasarId, percobaan]);
 
   const muatUlang = useCallback(() => setPercobaan((n) => n + 1), []);
 

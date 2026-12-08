@@ -1,18 +1,20 @@
 import { Ionicons } from "@expo/vector-icons";
-import { otpService } from "@/services/otpservice";
+import { ApiError } from "@/services/api";
+import { authService } from "@/services/authservice";
+import { lokasiAwalStore } from "@/services/lokasiawalstore";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -26,29 +28,65 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [agree, setAgree] = useState(false);
+  const [mengirim, setMengirim] = useState(false);
+
+  // Daftar wajib diawali cek lokasi. Bila datanya hilang, kembali ke layar cek lokasi.
+  useEffect(() => {
+    if (!lokasiAwalStore.ambil()) {
+      router.replace({
+        pathname: "/lokasi-awal",
+        params: { lanjut: "register" },
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const daftar = async () => {
     if (
       !nama.trim() ||
       !phone.trim() ||
       !email.trim() ||
-      password.length < 6 ||
+      password.length < 8 ||
       !agree
     ) {
       Alert.alert(
         "Periksa kembali",
-        "Lengkapi semua data, gunakan kata sandi minimal 6 karakter, dan setujui syarat & ketentuan.",
+        "Lengkapi semua data, gunakan kata sandi minimal 8 karakter, dan setujui syarat & ketentuan.",
       );
       return;
     }
+    setMengirim(true);
     try {
-      await otpService.kirim(email.trim());
+      // Backend membuat akun (belum terverifikasi) dan langsung mengirim kode OTP ke email
+      await authService.daftar({
+        nama: nama.trim(),
+        telepon: phone.trim(),
+        email: email.trim(),
+        password,
+      });
       router.push({
         pathname: "/verifikasi",
-        params: { email: email.trim(), nama: nama.trim(), telepon: phone.trim() },
+        params: {
+          email: email.trim(),
+          nama: nama.trim(),
+          telepon: phone.trim(),
+        },
       });
-    } catch {
-      Alert.alert("Gagal", "Kode verifikasi belum dapat dikirim. Coba lagi.");
+    } catch (error) {
+      let pesan = "Pendaftaran belum dapat diproses. Coba lagi.";
+      if (error instanceof ApiError) {
+        if (error.galat?.email)
+          pesan = "Email tidak valid atau sudah terdaftar. Coba masuk.";
+        else if (error.galat?.phone)
+          pesan =
+            "Nomor WhatsApp tidak valid atau sudah terdaftar. Coba masuk.";
+        else if (error.galat?.password)
+          pesan = "Kata sandi minimal 8 karakter.";
+        else pesan = error.message;
+      }
+      Alert.alert("Gagal", pesan);
+    } finally {
+      setMengirim(false);
     }
   };
 
@@ -136,7 +174,7 @@ export default function RegisterScreen() {
                 <TextInput
                   value={password}
                   onChangeText={setPassword}
-                  placeholder="Minimal 6 karakter"
+                  placeholder="Minimal 8 karakter"
                   placeholderTextColor="#9299a6"
                   secureTextEntry={!show}
                   style={s.input}
@@ -164,7 +202,11 @@ export default function RegisterScreen() {
               </Text>
             </Pressable>
 
-            <Pressable style={s.primary} onPress={daftar}>
+            <Pressable
+              style={[s.primary, mengirim && { opacity: 0.6 }]}
+              onPress={daftar}
+              disabled={mengirim}
+            >
               <Text style={s.primaryText}>Daftar & Mulai Belanja</Text>
               <Ionicons name="arrow-forward" size={18} color="white" />
             </Pressable>

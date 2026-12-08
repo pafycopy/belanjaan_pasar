@@ -1,19 +1,32 @@
 import { Alamat, AlamatInput } from "@/types/alamat";
-import { KATEGORI_ALAMAT, KATEGORI_LAINNYA, cariKategori } from "@/data/kategorialamat";
+import {
+  KATEGORI_ALAMAT,
+  KATEGORI_LAINNYA,
+  cariKategori,
+} from "@/data/kategorialamat";
 import { KunciForm } from "@/data/formalamat";
 
 export type NilaiForm = Record<KunciForm, string>;
 
 // Isian yang datang dari layar peta (hasil geocode); menang atas data alamat lama
-export type IsianDariPeta = { jalan?: string; wilayah?: string; kota?: string; kodePos?: string };
+export type IsianDariPeta = {
+  jalan?: string;
+  wilayah?: string;
+  kota?: string;
+  kodePos?: string;
+};
 
 export function kategoriIdAwal(existing?: Alamat): string {
   if (!existing) return KATEGORI_ALAMAT[0].id;
   return cariKategori(existing.kategori)?.id ?? KATEGORI_LAINNYA.id;
 }
 
-export function nilaiAwalForm(existing: Alamat | undefined, dariPeta: IsianDariPeta): NilaiForm {
-  const kustom = existing && !cariKategori(existing.kategori) ? existing.kategori : "";
+export function nilaiAwalForm(
+  existing: Alamat | undefined,
+  dariPeta: IsianDariPeta,
+): NilaiForm {
+  const kustom =
+    existing && !cariKategori(existing.kategori) ? existing.kategori : "";
   return {
     namaPenerima: existing?.namaPenerima ?? "",
     jalan: dariPeta.jalan ?? existing?.jalan ?? "",
@@ -29,7 +42,10 @@ export function nilaiAwalForm(existing: Alamat | undefined, dariPeta: IsianDariP
 
 export function labelKategori(kategoriId: string, kustom: string): string {
   if (kategoriId === KATEGORI_LAINNYA.id) return kustom.trim();
-  return KATEGORI_ALAMAT.find((k) => k.id === kategoriId)?.label ?? KATEGORI_ALAMAT[0].label;
+  return (
+    KATEGORI_ALAMAT.find((k) => k.id === kategoriId)?.label ??
+    KATEGORI_ALAMAT[0].label
+  );
 }
 
 export function keAlamatInput(p: {
@@ -39,6 +55,7 @@ export function keAlamatInput(p: {
   longitude: number;
   noHp?: string;
   jarakKm?: number;
+  pasarId?: number;
 }): AlamatInput {
   const n = p.nilai;
   return {
@@ -55,6 +72,7 @@ export function keAlamatInput(p: {
     latitude: p.latitude,
     longitude: p.longitude,
     jarakKm: p.jarakKm,
+    pasarId: p.pasarId,
   };
 }
 
@@ -70,7 +88,11 @@ export function formatRtRw(rt?: string, rw?: string): string {
   return rt || rw ? `RT ${rt || "-"} / RW ${rw || "-"}` : "";
 }
 
-export function ringkasanWilayah(rt: string, rw: string, kodePos: string): string {
+export function ringkasanWilayah(
+  rt: string,
+  rw: string,
+  kodePos: string,
+): string {
   const kp = kodePos ? `(Kode Pos ${kodePos})` : "";
   return [formatRtRw(rt, rw), kp].filter(Boolean).join(" ");
 }
@@ -82,15 +104,23 @@ export function labelDenganKota(dasar: string, kota: string): string {
 
 // "Jl. Melati No. 14, RT 04 / RW 02, Kramat Jati, Jakarta Timur"
 export function formatAlamatLengkap(
-  a: Pick<Alamat, "jalan" | "wilayah" | "kota" | "rt" | "rw">
+  a: Pick<Alamat, "jalan" | "wilayah" | "kota" | "rt" | "rw">,
 ): string {
-  return [a.jalan, formatRtRw(a.rt, a.rw), a.wilayah, a.kota].filter(Boolean).join(", ");
+  return [a.jalan, formatRtRw(a.rt, a.rw), a.wilayah, a.kota]
+    .filter(Boolean)
+    .join(", ");
 }
 
 // Judul kartu alamat: "Alamat Rumah" + penanda alamat utama. Label buatan sendiri dipakai apa adanya.
-export function judulAlamat(a: Pick<Alamat, "kategori">): { judul: string; utama: boolean } {
+export function judulAlamat(a: Pick<Alamat, "kategori">): {
+  judul: string;
+  utama: boolean;
+} {
   const kategori = cariKategori(a.kategori);
-  return { judul: `Alamat ${kategori?.sebutan ?? a.kategori}`, utama: kategori?.utama === true };
+  return {
+    judul: `Alamat ${kategori?.sebutan ?? a.kategori}`,
+    utama: kategori?.utama === true,
+  };
 }
 
 // "081298765432" -> "0812-9876-XXXX" (4 digit terakhir disamarkan)

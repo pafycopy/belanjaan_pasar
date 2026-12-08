@@ -1,55 +1,121 @@
-import { useRef, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import MapView, { Circle, Marker } from "react-native-maps";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import MapView, { Marker } from "react-native-maps";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, radius, spacing } from "@/theme";
-import { BATAS_JARAK_KM, PASAR } from "@/data/pasar";
 import { useAlamat } from "@/context/alamat";
 import { usePinpoint } from "@/hooks/usepinpoint";
-import { dalamJangkauan, formatKm, hitungJarakKm } from "@/utils/jarak";
+import { ApiError } from "@/services/api";
+import { lokasiAwalStore } from "@/services/lokasiawalstore";
+import { cekLokasi, HasilCekLokasi } from "@/services/lokasiservice";
+import { formatKm } from "@/utils/jarak";
 import Button from "@/components/ui/button";
 import PinMarker from "@/components/alamat/pinmarker";
 import RoundIconButton from "@/components/ui/roundiconbutton";
 
-type Params = { lanjut?: string; nama?: string; email?: string; telepon?: string };
+// lanjut: "register" = langkah pertama daftar (lanjut ke layar daftar),
+//         "login"    = setelah login (lanjut ke detail alamat). Dipakai juga sebagai cadangan
+//                      bila alur OTP kehilangan data lokasi (nama/telepon ikut dibawa).
+type Params = { lanjut?: string; nama?: string; telepon?: string };
 
-const TITIK_PASAR = { latitude: PASAR.latitude, longitude: PASAR.longitude };
-
-// Langkah pertama login / daftar: tentukan alamat di peta. Hanya yang berada
-// dalam BATAS_JARAK_KM dari pasar yang boleh lanjut.
+// Langkah pertama login / daftar: tentukan alamat di peta. Pasar yang melayani titik itu
+// ditentukan backend (jarak tempuh <= batas). Satu pasar = otomatis, lebih dari satu = customer memilih.
 export default function LokasiAwal() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { lanjut, nama = "", telepon = "" } = useLocalSearchParams<Params>();
   const mapRef = useRef<MapView>(null);
   const { terpilih } = useAlamat();
-  // Login: mulai dari alamat yang sedang dipakai. Daftar / belum punya alamat: mulai dari pasar.
+
+  // Login dengan alamat tersimpan: mulai dari alamat itu. Selain itu mulai dari posisi GPS.
   const [titikMulai] = useState(() =>
     lanjut === "login" && terpilih
       ? { latitude: terpilih.latitude, longitude: terpilih.longitude }
-      : TITIK_PASAR
+      : null
   );
 
   const peta = usePinpoint({
     mapRef,
     existing: undefined,
     titikPencarian: titikMulai,
-    bukaDiGps: false,
+    bukaDiGps: true,
   });
 
-  const jarak = hitungJarakKm(peta.titik, PASAR);
-  const diDalam = dalamJangkauan(jarak);
+  const [hasil, setHasil] = useState<HasilCekLokasi | null>(null);
+  const [memeriksa, setMemeriksa] = useState(false);
+  const [galat, setGalat] = useState<string | null>(null);
+  const [pasarId, setPasarId] = useState<number | null>(null);
+
+  // Cek ke backend setiap kali pin berhenti digeser (tunggu 0,5 detik supaya tidak spam).
+  useEffect(() => {
+    const pembatal = new AbortController();
+    setMemeriksa(true);
+    setGalat(null);
+
+    const timer = setTimeout(() => {
+      cekLokasi(peta.titik, pembatal.signal)
+        .then((h) => {
+          setHasil(h);
+          // Satu pasar: otomatis. Lebih dari satu: pertahankan pilihan lama bila masih berlaku.
+          setPasarId((lama) =>
+            h.pasarOtomatisId ?? (h.pasar.some((p) => p.id === lama) ? lama : null)
+          );
+        })
+        .catch((error: unknown) => {
+          if (pembatal.signal.aborted) return;
+          setHasil(null);
+          setPasarId(null);
+          setGalat(error instanceof ApiError ? error.message : "Lokasi belum bisa diperiksa.");
+        })
+        .finally(() => {
+          if (!pembatal.signal.aborted) setMemeriksa(false);
+        });
+    }, 500);
+
+    return () => {
+      clearTimeout(timer);
+      pembatal.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [peta.titik.latitude, peta.titik.longitude]);
+
+  const dipilih = hasil?.pasar.find((p) => p.id === pasarId) ?? null;
+  const bisaLanjut = !!dipilih && !memeriksa && !peta.mencari;
+
+  const labelTombol = memeriksa
+    ? "Memeriksa lokasi..."
+    : !hasil
+      ? "Lokasi Belum Bisa Diperiksa"
+      : !hasil.dalamJangkauan
+        ? "Lokasi Terlalu Jauh"
+        : !dipilih
+          ? "Pilih Pasar Dulu"
+          : "Konfirmasi Lokasi";
 
   const konfirmasi = () => {
-    if (!diDalam) return;
-    // Lengkapi detail alamat; setelah disimpan akun aktif dan langsung ke beranda.
-    // Login dengan alamat tersimpan: ubah alamat itu (tidak menambah alamat baru tiap login)
+    if (!dipilih) return;
+    // Paket data untuk layar detail alamat (semua string, sesuai aturan route)
+    const draft = {
+      ...peta.paramsLanjut(),
+      pasarId: String(dipilih.id),
+      pasarNama: dipilih.nama,
+      jarakKm: String(dipilih.jarakKm),
+    };
+
+    if (lanjut === "register") {
+      // Daftar: simpan dulu, dipakai lagi setelah OTP benar. Lanjut ke layar daftar.
+      lokasiAwalStore.simpan(draft);
+      router.push("/register");
+      return;
+    }
+
+    // Login: ubah alamat tersimpan (tidak menambah alamat baru tiap login)
     const ubahId = lanjut === "login" && terpilih ? { id: terpilih.id } : {};
     router.push({
       pathname: "/alamat/detail" as const,
-      params: { ...peta.paramsLanjut(), ...ubahId, awal: "1", nama, telepon },
+      params: { ...draft, ...ubahId, awal: "1", nama, telepon },
     });
   };
 
@@ -58,20 +124,20 @@ export default function LokasiAwal() {
       <MapView
         ref={mapRef}
         style={StyleSheet.absoluteFill}
-        initialRegion={{ ...titikMulai, latitudeDelta: 0.2, longitudeDelta: 0.2 }}
+        initialRegion={peta.wilayahAwal}
         onRegionChangeComplete={peta.onRegionChangeComplete}
         showsUserLocation={peta.adaIzin}
         showsMyLocationButton={false}
         toolbarEnabled={false}
       >
-        <Circle
-          center={TITIK_PASAR}
-          radius={BATAS_JARAK_KM * 1000}
-          strokeColor={colors.primary}
-          fillColor="rgba(46,158,68,0.12)"
-          strokeWidth={2}
-        />
-        <Marker coordinate={TITIK_PASAR} title={PASAR.nama} pinColor="orange" />
+        {hasil?.pasar.map((p) => (
+          <Marker
+            key={p.id}
+            coordinate={{ latitude: p.latitude, longitude: p.longitude }}
+            title={p.nama}
+            pinColor={p.id === pasarId ? "green" : "orange"}
+          />
+        ))}
       </MapView>
 
       <PinMarker />
@@ -92,29 +158,74 @@ export default function LokasiAwal() {
       />
 
       <View style={[s.sheet, { paddingBottom: insets.bottom + 14 }]}>
-        <Text style={s.judul}>Tentukan alamat pengantaranmu</Text>
+        <Text style={s.judul}>Tentukan titik alamat untuk melihat pasar terdekat</Text>
         <Text style={s.alamat} numberOfLines={2}>
           {peta.mencari ? "Mencari alamat..." : peta.teksLokasi}
         </Text>
 
-        <View style={[s.jarak, diDalam ? s.jarakOk : s.jarakGagal]}>
-          <Ionicons
-            name={diDalam ? "checkmark-circle" : "close-circle"}
-            size={18}
-            color={diDalam ? colors.primary : colors.danger}
-          />
-          <Text style={[s.jarakTeks, { color: diDalam ? colors.dark : colors.danger }]}>
-            {diDalam
-              ? `${formatKm(jarak)} km dari ${PASAR.nama} • dalam jangkauan`
-              : `Lokasi Anda berada di luar jangkauan kami (${formatKm(jarak)} km dari ${PASAR.nama}, maks. ${formatKm(BATAS_JARAK_KM)} km)`}
-          </Text>
-        </View>
+        {memeriksa ? (
+          <View style={[s.status, s.statusNetral]}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={[s.statusTeks, { color: colors.dark }]}>Memeriksa pasar terdekat...</Text>
+          </View>
+        ) : galat ? (
+          <View style={[s.status, s.statusGagal]}>
+            <Ionicons name="alert-circle" size={18} color={colors.danger} />
+            <Text style={[s.statusTeks, { color: colors.danger }]}>{galat}</Text>
+          </View>
+        ) : hasil && !hasil.dalamJangkauan ? (
+          <View style={[s.status, s.statusGagal]}>
+            <Ionicons name="close-circle" size={18} color={colors.danger} />
+            <Text style={[s.statusTeks, { color: colors.danger }]}>
+              Lokasi Anda berada di luar jangkauan kami (maks. {formatKm(hasil.batasKm)} km jarak
+              tempuh dari pasar terdekat)
+            </Text>
+          </View>
+        ) : hasil && !hasil.perluPilih && dipilih ? (
+          <View style={[s.status, s.statusOk]}>
+            <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+            <Text style={[s.statusTeks, { color: colors.dark }]}>
+              {dipilih.nama} • {formatKm(dipilih.jarakKm)} km jarak tempuh
+              {dipilih.durasiMenit ? ` (±${dipilih.durasiMenit} menit)` : ""}
+              {hasil.metode === "straight_line" ? " • perkiraan" : ""}
+            </Text>
+          </View>
+        ) : null}
 
-        <Button
-          label={diDalam ? "Konfirmasi Lokasi" : "Lokasi Terlalu Jauh"}
-          onPress={konfirmasi}
-          disabled={!diDalam || peta.mencari}
-        />
+        {!memeriksa && hasil?.dalamJangkauan && hasil.perluPilih ? (
+          <>
+            <Text style={s.petunjukPilih}>
+              Ada {hasil.pasar.length} pasar yang melayani alamat ini. Pilih salah satu:
+            </Text>
+            <ScrollView style={s.daftarPasar} nestedScrollEnabled>
+              {hasil.pasar.map((p) => {
+                const aktif = p.id === pasarId;
+                return (
+                  <Pressable
+                    key={p.id}
+                    style={[s.barisPasar, aktif && s.barisPasarAktif]}
+                    onPress={() => setPasarId(p.id)}
+                  >
+                    <Ionicons
+                      name={aktif ? "radio-button-on" : "radio-button-off"}
+                      size={20}
+                      color={aktif ? colors.primary : colors.muted}
+                    />
+                    <View style={s.infoPasar}>
+                      <Text style={s.namaPasar}>{p.nama}</Text>
+                      <Text style={s.detailPasar}>
+                        {formatKm(p.jarakKm)} km jarak tempuh
+                        {p.durasiMenit ? ` • ±${p.durasiMenit} menit` : ""}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </>
+        ) : null}
+
+        <Button label={labelTombol} onPress={konfirmasi} disabled={!bisaLanjut} />
       </View>
     </View>
   );
@@ -134,8 +245,19 @@ const s = StyleSheet.create({
   },
   judul: { fontSize: 15, fontWeight: "800", color: colors.text },
   alamat: { fontSize: 13, color: colors.muted, lineHeight: 18 },
-  jarak: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: radius.md },
-  jarakOk: { backgroundColor: colors.primarySoft },
-  jarakGagal: { backgroundColor: colors.dangerSoft },
-  jarakTeks: { flex: 1, fontSize: 12, fontWeight: "700", lineHeight: 17 },
+  status: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: radius.md },
+  statusNetral: { backgroundColor: colors.primarySoft },
+  statusOk: { backgroundColor: colors.primarySoft },
+  statusGagal: { backgroundColor: colors.dangerSoft },
+  statusTeks: { flex: 1, fontSize: 12, fontWeight: "700", lineHeight: 17 },
+  petunjukPilih: { fontSize: 12, fontWeight: "700", color: colors.text },
+  daftarPasar: { maxHeight: 170 },
+  barisPasar: {
+    flexDirection: "row", alignItems: "center", gap: 10, padding: 10,
+    borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, marginBottom: 8,
+  },
+  barisPasarAktif: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  infoPasar: { flex: 1 },
+  namaPasar: { fontSize: 13, fontWeight: "800", color: colors.text },
+  detailPasar: { fontSize: 12, color: colors.muted, marginTop: 2 },
 });

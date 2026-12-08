@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from "react-native";
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+} from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, spacing } from "@/theme";
 import { Alamat, useAlamat } from "@/context/alamat";
@@ -21,11 +27,11 @@ import {
   ringkasanWilayah,
 } from "@/utils/alamat";
 import { cekField } from "@/utils/validasi";
-import { PASAR, BATAS_JARAK_KM } from "@/data/pasar";
+import { cekLokasi, HasilCekLokasi } from "@/services/lokasiservice";
 import { useProfil } from "@/context/profil";
 import { useSesi } from "@/context/sesi";
 import { keBeranda } from "@/utils/navigasi";
-import { dalamJangkauan, formatKm, hitungJarakKm } from "@/utils/jarak";
+import { formatKm } from "@/utils/jarak";
 import ConfirmDialog from "@/components/alamat/confirmdialog";
 import PatokanCard from "@/components/alamat/patokancard";
 import PetaMini from "@/components/alamat/petamini";
@@ -49,6 +55,9 @@ type Params = {
   awal?: string; // "1" = dibuka dari alur login/daftar
   nama?: string; // nama dari pendaftaran, mengisi nama penerima
   telepon?: string; // nomor dari pendaftaran
+  pasarId?: string; // pasar pilihan dari layar cek lokasi
+  pasarNama?: string;
+  jarakKm?: string;
 };
 
 // Pilihan chip = kategori dari data + "Lainnya"
@@ -65,9 +74,16 @@ export default function DetailPenerima() {
   const existing = id ? daftar.find((a) => a.id === id) : undefined;
   const titik = parseKoordinat(lat, lng);
 
-  if ((id && !existing) || !titik) return <ScreenState message={TEKS.detail.titikBelumDipilih} />;
+  if ((id && !existing) || !titik)
+    return <ScreenState message={TEKS.detail.titikBelumDipilih} />;
 
-  return <Form existing={existing} latitude={titik.latitude} longitude={titik.longitude} />;
+  return (
+    <Form
+      existing={existing}
+      latitude={titik.latitude}
+      longitude={titik.longitude}
+    />
+  );
 }
 
 /* ---------- form ---------- */
@@ -90,7 +106,8 @@ function Form({
   // Isian awal: hasil geocode dari pinpoint > data alamat lama > kosong
   const awal = params.awal === "1";
   const nilaiAwal = nilaiAwalForm(existing, params);
-  if (!existing && params.nama && !nilaiAwal.namaPenerima) nilaiAwal.namaPenerima = params.nama;
+  if (!existing && params.nama && !nilaiAwal.namaPenerima)
+    nilaiAwal.namaPenerima = params.nama;
   const form = useForm<KunciForm>(nilaiAwal, ATURAN_FORM);
   const { nilai, errors } = form;
 
@@ -128,41 +145,74 @@ function Form({
 
   const onSimpan = async () => {
     // Label kustom hanya divalidasi bila "Lainnya" dipilih
-    const errKustom = pakaiKustom ? cekField(nilai.kategoriKustom, ATURAN_KATEGORI_KUSTOM) : null;
-    if (!form.validasi(errKustom ? { kategoriKustom: errKustom } : undefined)) return;
-
-    // Alamat harus berada dalam jangkauan pasar
-    const jarakKm = hitungJarakKm({ latitude, longitude }, PASAR);
-    if (!dalamJangkauan(jarakKm)) {
-      Alert.alert(
-        "Lokasi Anda berada di luar jangkauan kami",
-        `Titik ini berjarak ${formatKm(jarakKm)} km dari ${PASAR.nama}. Layanan kami hanya sampai ${formatKm(BATAS_JARAK_KM)} km. Pindahkan titik ke lokasi yang lebih dekat.`
-      );
+    const errKustom = pakaiKustom
+      ? cekField(nilai.kategoriKustom, ATURAN_KATEGORI_KUSTOM)
+      : null;
+    if (!form.validasi(errKustom ? { kategoriKustom: errKustom } : undefined))
       return;
-    }
 
     setMenyimpan(true);
     try {
+      // Jangkauan ditentukan backend (jarak tempuh), bukan dihitung di app
+      let cek: HasilCekLokasi;
+      try {
+        cek = await cekLokasi({ latitude, longitude });
+      } catch {
+        Alert.alert(
+          "Gagal memeriksa lokasi",
+          "Periksa koneksi internet lalu coba lagi.",
+        );
+        return;
+      }
+      if (!cek.dalamJangkauan) {
+        Alert.alert(
+          "Lokasi Anda berada di luar jangkauan kami",
+          `Layanan kami hanya sampai ${formatKm(cek.batasKm)} km jarak tempuh dari pasar. Pindahkan titik ke lokasi yang lebih dekat.`,
+        );
+        return;
+      }
+
+      // Pasar: pilihan dari layar cek lokasi bila masih berlaku, lalu yang tersimpan di alamat ini,
+      // lalu satu-satunya pasar, terakhir yang terdekat.
+      const pasar =
+        cek.pasar.find((p) => String(p.id) === params.pasarId) ??
+        cek.pasar.find((p) => p.id === existing?.pasarId) ??
+        cek.pasar.find((p) => p.id === cek.pasarOtomatisId) ??
+        cek.pasar[0];
+
       await simpan(
-        keAlamatInput({ nilai, kategoriId, latitude, longitude, noHp: existing?.noHp, jarakKm }),
-        existing?.id
+        keAlamatInput({
+          nilai,
+          kategoriId,
+          latitude,
+          longitude,
+          noHp: existing?.noHp,
+          jarakKm: pasar.jarakKm,
+          pasarId: pasar.id,
+        }),
+        existing?.id,
       );
       if (awal) {
         // Alur login/daftar selesai: pendaftar baru disimpan profilnya, lalu sesi aktif
         if (params.nama && params.telepon) {
-          await simpanProfil({ nama: params.nama, telepon: params.telepon, fotoUri: profil.fotoUri });
+          await simpanProfil({
+            nama: params.nama,
+            telepon: params.telepon,
+            fotoUri: profil.fotoUri,
+          });
         }
         await setMasuk(true);
         keBeranda(router);
-      }
-      else router.dismissTo("/alamat"); // kembali ke daftar (melewati layar pinpoint)
+      } else router.dismissTo("/alamat"); // kembali ke daftar (melewati layar pinpoint)
     } catch {
-      Alert.alert(TEKS.peringatan.gagalSimpan.judul, TEKS.peringatan.gagalSimpan.pesan);
+      Alert.alert(
+        TEKS.peringatan.gagalSimpan.judul,
+        TEKS.peringatan.gagalSimpan.pesan,
+      );
     } finally {
       setMenyimpan(false);
     }
   };
-
   const onHapus = () => {
     if (!existing) return;
     hapus(existing.id);
@@ -175,13 +225,24 @@ function Form({
       style={styles.screen}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
         <FormField label={TEKS.detail.labelTitik}>
-          <PetaMini latitude={latitude} longitude={longitude} onPress={keUbahTitik} />
+          <PetaMini
+            latitude={latitude}
+            longitude={longitude}
+            onPress={keUbahTitik}
+          />
         </FormField>
 
         <FormField label={TEKS.detail.labelKategori} wajib>
-          <ChipGroup items={PILIHAN_KATEGORI} selectedId={kategoriId} onSelect={setKategoriId} />
+          <ChipGroup
+            items={PILIHAN_KATEGORI}
+            selectedId={kategoriId}
+            onSelect={setKategoriId}
+          />
         </FormField>
         {pakaiKustom ? (
           <TextField
@@ -230,7 +291,11 @@ function Form({
       </ScrollView>
 
       <FooterBar>
-        <Button label={TEKS.detail.simpan} onPress={onSimpan} loading={menyimpan} />
+        <Button
+          label={TEKS.detail.simpan}
+          onPress={onSimpan}
+          loading={menyimpan}
+        />
         {existing ? (
           <Button
             label={TEKS.detail.hapusAlamat}

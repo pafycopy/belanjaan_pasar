@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { API_URL, ambilJson } from "@/services/api";
+import { API_URL, ApiError, ambilJson } from "@/services/api";
 import {
   petaDetail,
   petaHalaman,
@@ -20,6 +20,9 @@ import type {
  * Hasil katalog terakhir disimpan di HP supaya app tetap bisa menampilkan produk saat
  * dibuka tanpa koneksi, dan supaya keranjang / favorit / pesanan bisa mencari produknya.
  */
+// Lokasi katalog: titik alamat + pasar pilihan customer (bila ada)
+export type LokasiKatalog = Koordinat & { pasarId?: number };
+
 export type Katalog = {
   produk: ProdukKatalog[];
   pasar: PasarKatalog;
@@ -28,7 +31,7 @@ export type Katalog = {
 };
 
 export interface ProdukRepository {
-  muatKatalog(lokasi: Koordinat, sinyal?: AbortSignal): Promise<Katalog>;
+  muatKatalog(lokasi: LokasiKatalog, sinyal?: AbortSignal): Promise<Katalog>;
   muatDetail(id: string, sinyal?: AbortSignal): Promise<ProdukKatalog>;
   bacaCache(): Promise<Katalog | null>;
   simpanCache(katalog: Katalog): Promise<void>;
@@ -38,7 +41,7 @@ const KUNCI_CACHE = `belanjaan_pasar:katalog:v1:${API_URL}`;
 const PER_HALAMAN = 50; // batas maksimum di backend
 const MAKS_HALAMAN = 10; // pengaman: paling banyak 500 produk per pasar
 
-async function muatSemuaHalaman(lokasi: Koordinat, sinyal?: AbortSignal) {
+async function muatSemuaHalaman(lokasi: LokasiKatalog, sinyal?: AbortSignal) {
   const produk: ProdukKatalog[] = [];
   let pasar: PasarKatalog | null = null;
 
@@ -48,6 +51,7 @@ async function muatSemuaHalaman(lokasi: Koordinat, sinyal?: AbortSignal) {
       {
         latitude: lokasi.latitude,
         longitude: lokasi.longitude,
+        market_id: lokasi.pasarId,
         per_page: PER_HALAMAN,
         page: halaman,
       },
@@ -63,12 +67,16 @@ async function muatSemuaHalaman(lokasi: Koordinat, sinyal?: AbortSignal) {
 }
 
 async function muatKategori(
-  lokasi: Koordinat,
+  lokasi: LokasiKatalog,
   sinyal?: AbortSignal,
 ): Promise<ChipKategori[]> {
   const respons = await ambilJson<DaftarKategoriApi>(
     "/api/catalog/categories",
-    { latitude: lokasi.latitude, longitude: lokasi.longitude },
+    {
+      latitude: lokasi.latitude,
+      longitude: lokasi.longitude,
+      market_id: lokasi.pasarId,
+    },
     sinyal,
   );
   return respons.data.map(petaKategori);
@@ -103,17 +111,37 @@ function valid(x: unknown): x is Katalog {
   );
 }
 
+// Tamu (belum punya alamat / belum memilih pasar) hanya melihat-lihat: bila backend minta memilih
+// di antara beberapa pasar, pakai yang terdekat. Customer yang sudah punya alamat selalu memakai
+// pasar pilihannya.
+async function denganPasarCadangan<T>(
+  lokasi: LokasiKatalog,
+  jalankan: (l: LokasiKatalog) => Promise<T>,
+): Promise<T> {
+  try {
+    return await jalankan(lokasi);
+  } catch (error) {
+    if (lokasi.pasarId === undefined && error instanceof ApiError && error.kode === "MARKET_CHOICE_REQUIRED") {
+      const pasar = (error.data as { markets?: { market_id: number }[] } | null)?.markets?.[0];
+      if (pasar) return jalankan({ ...lokasi, pasarId: pasar.market_id });
+    }
+    throw error;
+  }
+}
+
 export const apiProdukRepository: ProdukRepository = {
-  async muatKatalog(lokasi, sinyal) {
-    const [{ produk, pasar }, kategoriApi] = await Promise.all([
-      muatSemuaHalaman(lokasi, sinyal),
-      muatKategori(lokasi, sinyal).catch(() => null),
-    ]);
-    const adaProduk = new Set(produk.map((p) => String(p.idKategori)));
-    const kategori = (kategoriApi ?? kategoriDariProduk(produk)).filter((k) =>
-      adaProduk.has(k.id),
-    );
-    return { produk, pasar, kategori, diperbarui: Date.now() };
+    async muatKatalog(lokasi, sinyal) {
+    return denganPasarCadangan(lokasi, async (l) => {
+      const [{ produk, pasar }, kategoriApi] = await Promise.all([
+        muatSemuaHalaman(l, sinyal),
+        muatKategori(l, sinyal).catch(() => null),
+      ]);
+      const adaProduk = new Set(produk.map((p) => String(p.idKategori)));
+      const kategori = (kategoriApi ?? kategoriDariProduk(produk)).filter((k) =>
+        adaProduk.has(k.id),
+      );
+      return { produk, pasar, kategori, diperbarui: Date.now() };
+    });
   },
 
   async muatDetail(id, sinyal) {

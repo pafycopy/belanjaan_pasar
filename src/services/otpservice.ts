@@ -1,19 +1,24 @@
-// Layanan OTP via email.
-// Saat ini masih simulasi (belum ada server). Ganti isi kedua fungsi ini dengan
-// pemanggilan API sungguhan: kirim kode ke email, lalu cek kode yang dimasukkan.
+import { ApiError, kirimJson } from "@/services/api";
 
 export const PANJANG_OTP = 6;
 export const DETIK_KIRIM_ULANG = 60;
 
+type ResponsVerifikasi = { message: string; token: string };
+
 export const otpService = {
-  /** Meminta server mengirim kode OTP ke email. */
-  async kirim(_email: string): Promise<void> {
-    await new Promise((r) => setTimeout(r, 400));
+  /** Kirim ulang kode OTP ke email (kode pertama sudah dikirim backend saat daftar). */
+  async kirim(email: string): Promise<void> {
+    await kirimJson("/api/customer/otp/resend", { email });
   },
 
-  /** Mengecek kode OTP. Mengembalikan true bila benar. (Simulasi: kode 6 digit apa pun dianggap benar.) */
-  async cek(_email: string, kode: string): Promise<boolean> {
-    await new Promise((r) => setTimeout(r, 500));
-    return kode.length === PANJANG_OTP;
+  /** Mengembalikan token login bila kode benar, null bila kode salah / kedaluwarsa. Error lain dilempar. */
+  async cek(email: string, kode: string): Promise<{ token: string } | null> {
+    try {
+      const res = await kirimJson<ResponsVerifikasi>("/api/customer/otp/verify", { email, code: kode });
+      return { token: res.token };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 422) return null;
+      throw error;
+    }
   },
 };
