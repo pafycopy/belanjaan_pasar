@@ -26,14 +26,21 @@ type Opsi = {
  * Seluruh logika layar peta (izin, GPS, geocode, titik pin) dipisah dari tampilan.
  * Layar cukup merender nilai yang dikembalikan hook ini.
  */
-export function usePinpoint({ cameraRef, existing, titikPencarian, bukaDiGps }: Opsi) {
+export function usePinpoint({
+  cameraRef,
+  existing,
+  titikPencarian,
+  bukaDiGps,
+}: Opsi) {
   const urutanGeocode = useRef(0);
 
   // Titik awal: titik dari pemanggil > alamat yang diubah > default (lalu digeser ke posisi user bila izin ada)
   const [kameraAwal] = useState(() => {
     const t =
       titikPencarian ??
-      (existing ? { latitude: existing.latitude, longitude: existing.longitude } : KOORDINAT_DEFAULT);
+      (existing
+        ? { latitude: existing.latitude, longitude: existing.longitude }
+        : KOORDINAT_DEFAULT);
     return {
       centerCoordinate: [t.longitude, t.latitude] as [number, number], // Mapbox: [lng, lat]
       zoomLevel: ZOOM_LEVEL,
@@ -50,7 +57,10 @@ export function usePinpoint({ cameraRef, existing, titikPencarian, bukaDiGps }: 
   const [adaIzin, setAdaIzin] = useState(false);
 
   const peringatanLokasi = () =>
-    Alert.alert(TEKS.peringatan.lokasiTidakTersedia.judul, TEKS.peringatan.lokasiTidakTersedia.pesan);
+    Alert.alert(
+      TEKS.peringatan.lokasiTidakTersedia.judul,
+      TEKS.peringatan.lokasiTidakTersedia.pesan,
+    );
 
   const geserKe = (c: Koordinat) => {
     cameraRef.current?.setCamera({
@@ -119,7 +129,9 @@ export function usePinpoint({ cameraRef, existing, titikPencarian, bukaDiGps }: 
   const teksLokasi = hasil?.teks
     ? hasil.teks
     : existing && samaTempat(titik, existing)
-      ? `${existing.jalan}, ${existing.wilayah}`
+      ? [existing.jalan, existing.kelurahan, existing.wilayah]
+          .filter(Boolean)
+          .join(", ")
       : TEKS.pinpoint.petunjuk;
 
   // Params untuk layar detail (semua string, sesuai aturan route)
@@ -128,7 +140,13 @@ export function usePinpoint({ cameraRef, existing, titikPencarian, bukaDiGps }: 
     lat: String(titik.latitude),
     lng: String(titik.longitude),
     ...(hasil
-      ? { jalan: hasil.jalan, wilayah: hasil.wilayah, kota: hasil.kota, kodePos: hasil.kodePos }
+      ? {
+          jalan: hasil.jalan,
+          kelurahan: hasil.kelurahan,
+          wilayah: hasil.wilayah,
+          kota: hasil.kota,
+          kodePos: hasil.kodePos,
+        }
       : {}),
   });
 

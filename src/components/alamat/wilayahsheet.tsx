@@ -5,7 +5,6 @@ import Button from "@/components/ui/button";
 import { useForm } from "@/hooks/useform";
 import { BARIS_WILAYAH, FIELD_WILAYAH, KunciWilayah, ATURAN_WILAYAH } from "@/data/formalamat";
 import { TEKS } from "@/data/teks";
-import { padRtRw } from "@/utils/alamat";
 
 export type DataWilayah = Record<KunciWilayah, string>;
 
@@ -25,8 +24,6 @@ export default function WilayahSheet({ awal, onSimpan, onTutup }: Props) {
     onSimpan({
       wilayah: n.wilayah.trim(),
       kota: n.kota.trim(),
-      rt: padRtRw(n.rt),
-      rw: padRtRw(n.rw),
       kodePos: n.kodePos.trim(),
     });
   };

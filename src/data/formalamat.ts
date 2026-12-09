@@ -33,6 +33,12 @@ export const FIELD_ALAMAT = {
     multiline: true,
     aturan: { wajib: true, min: 5, pesan: "Alamat lengkap wajib diisi (jalan dan nomor)" },
   },
+    kelurahan: {
+    label: "Kelurahan",
+    placeholder: "Contoh: Petukangan Utara",
+    wajib: true,
+    aturan: { wajib: true, min: 3, pesan: "Kelurahan wajib diisi" },
+  },
   patokan: {
     label: "Patokan Rumah / Tempat Cantolan",
     bantuan: "Penting saat gerbang komplek masih sepi atau pintu belum dibuka pukul 06.00 pagi.",
@@ -51,13 +57,13 @@ export const FIELD_ALAMAT = {
 export const ATURAN_KATEGORI_KUSTOM: Aturan = { wajib: true, min: 2, pesan: "Tulis nama label alamat" };
 
 export const FIELD_WILAYAH = {
-  wilayah: {
-    label: "Kecamatan, Kelurahan",
-    placeholder: "Contoh: Kembangan, Meruya",
+    wilayah: {
+    label: "Kecamatan",
+    placeholder: "Contoh: Pesanggrahan",
     wajib: true,
-    aturan: { wajib: true, min: 3, pesan: "Kecamatan & kelurahan wajib diisi" },
+    aturan: { wajib: true, min: 3, pesan: "Kecamatan wajib diisi" },
   },
-  kota: { label: "Kota / Kabupaten", placeholder: "Contoh: Jakarta Barat" },
+  kota: { label: "Kota / Kabupaten", placeholder: "Contoh: Jakarta Selatan" },
   rt: {
     label: "RT",
     placeholder: "04",
@@ -89,7 +95,7 @@ export type KunciForm = KunciAlamat | KunciWilayah;
 export const BARIS_WILAYAH: readonly (readonly { kunci: KunciWilayah; flex?: number }[])[] = [
   [{ kunci: "wilayah" }],
   [{ kunci: "kota" }],
-  [{ kunci: "rt" }, { kunci: "rw" }, { kunci: "kodePos", flex: 1.4 }],
+  [{ kunci: "kodePos" }],
 ];
 
 // Kumpulkan aturan validasi langsung dari definisi field

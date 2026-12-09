@@ -4,13 +4,17 @@ export type Koordinat = { latitude: number; longitude: number };
 
 export type HasilGeocode = {
   jalan: string;
+  kelurahan: string;
   wilayah: string;
   kota: string;
   kodePos: string;
   teks: string; // satu baris ringkas untuk ditampilkan di peta
 };
 
-export const KOORDINAT_DEFAULT: Koordinat = { latitude: -6.2088, longitude: 106.8456 }; // Jakarta
+export const KOORDINAT_DEFAULT: Koordinat = {
+  latitude: -6.2088,
+  longitude: 106.8456,
+}; // Jakarta
 export const ZOOM_LEVEL = 16; // setara ±ZOOM_DELTA 0.005 di react-native-maps
 const MAPBOX_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_TOKEN ?? "";
 
@@ -25,7 +29,9 @@ export async function pastikanIzinLokasi(): Promise<boolean> {
 export async function ambilPosisiSaya(): Promise<Koordinat | null> {
   try {
     if (!(await pastikanIzinLokasi())) return null;
-    const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+    const pos = await Location.getCurrentPositionAsync({
+      accuracy: Location.Accuracy.Balanced,
+    });
     return { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
   } catch {
     return null;
@@ -36,21 +42,26 @@ function unik(bagian: (string | null | undefined)[]): string[] {
   const hasil: string[] = [];
   for (const b of bagian) {
     const t = b?.trim();
-    if (t && !hasil.some((h) => h.toLowerCase() === t.toLowerCase())) hasil.push(t);
+    if (t && !hasil.some((h) => h.toLowerCase() === t.toLowerCase()))
+      hasil.push(t);
   }
   return hasil;
 }
 
 function susunAlamat(a: Location.LocationGeocodedAddress): HasilGeocode {
-  const bagianJalan = [a.street, a.streetNumber].filter(Boolean).join(" ").trim();
+  const bagianJalan = [a.street, a.streetNumber]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
   const jalan = bagianJalan || a.name || "";
-  // Di expo-location: city = locality (umumnya kecamatan), district = sub-locality (umumnya kelurahan),
-  // subregion = kota/kabupaten. Hasil geocoder di Indonesia tidak selalu rapi, jadi isinya bisa diedit user.
-  const wilayah = unik([a.city, a.district]).join(", ");
+  const kelurahan = (a.district ?? "").trim();
+  const wilayah = (a.city ?? "").trim();
   const kota = (a.subregion ?? "").replace(/^Kota\s+/i, "").trim();
   const kodePos = a.postalCode ?? "";
-  const teks = a.formattedAddress || unik([jalan, wilayah, kota, a.region, kodePos]).join(", ");
-  return { jalan, wilayah, kota, kodePos, teks };
+  const teks =
+    a.formattedAddress ||
+    unik([jalan, kelurahan, wilayah, kota, a.region, kodePos]).join(", ");
+  return { jalan, kelurahan, wilayah, kota, kodePos, teks };
 }
 
 // Reverse geocode lewat Mapbox (tidak butuh izin lokasi). Struktur context mengikuti Geocoding API v6.
@@ -69,20 +80,36 @@ async function alamatDariMapbox(c: Koordinat): Promise<HasilGeocode | null> {
 
     const p = f.properties ?? {};
     const ctx = p.context ?? {};
-    const jalan: string = ctx.address?.name ?? ctx.street?.name ?? p.name ?? "";
-    const wilayah = unik([ctx.locality?.name, ctx.district?.name]).join(", ");
-    const kota: string = (ctx.place?.name ?? "").replace(/^Kota\s+/i, "").trim();
+    const jenis: string = p.feature_type ?? "";
+    const hasilBerupaArea = jenis === "locality" || jenis === "neighborhood";
+    const jalan: string =
+      ctx.address?.name ??
+      ctx.street?.name ??
+      (jenis === "address" || jenis === "street" ? (p.name ?? "") : "");
+    const kelurahan: string =
+      ctx.locality?.name ??
+      ctx.neighborhood?.name ??
+      (hasilBerupaArea ? (p.name ?? "") : "");
+    const wilayah: string = ctx.district?.name ?? "";
+    const kota: string = (ctx.place?.name ?? "")
+      .replace(/^Kota\s+/i, "")
+      .trim();
     const kodePos: string = ctx.postcode?.name ?? "";
     const teks: string =
-      p.full_address || unik([jalan, wilayah, kota, ctx.region?.name, kodePos]).join(", ");
+      p.full_address ||
+      unik([jalan, kelurahan, wilayah, kota, ctx.region?.name, kodePos]).join(
+        ", ",
+      );
 
-    return { jalan, wilayah, kota, kodePos, teks };
+    return { jalan, kelurahan, wilayah, kota, kodePos, teks };
   } catch {
     return null;
   }
 }
 
-export async function alamatDariKoordinat(c: Koordinat): Promise<HasilGeocode | null> {
+export async function alamatDariKoordinat(
+  c: Koordinat,
+): Promise<HasilGeocode | null> {
   const dariMapbox = await alamatDariMapbox(c);
   if (dariMapbox) return dariMapbox;
 
@@ -98,11 +125,15 @@ export async function alamatDariKoordinat(c: Koordinat): Promise<HasilGeocode | 
 }
 
 // Cari koordinat dari teks (kotak "Cari lokasi"). Aksi eksplisit user, jadi boleh minta izin.
-export async function koordinatDariTeks(teks: string): Promise<Koordinat | null> {
+export async function koordinatDariTeks(
+  teks: string,
+): Promise<Koordinat | null> {
   try {
     if (!(await pastikanIzinLokasi())) return null;
     const hasil = await Location.geocodeAsync(teks);
-    return hasil[0] ? { latitude: hasil[0].latitude, longitude: hasil[0].longitude } : null;
+    return hasil[0]
+      ? { latitude: hasil[0].latitude, longitude: hasil[0].longitude }
+      : null;
   } catch {
     return null;
   }
@@ -118,5 +149,8 @@ export function parseKoordinat(lat?: string, lng?: string): Koordinat | null {
 }
 
 export function samaTempat(a: Koordinat, b: Koordinat): boolean {
-  return Math.abs(a.latitude - b.latitude) < 0.00005 && Math.abs(a.longitude - b.longitude) < 0.00005;
+  return (
+    Math.abs(a.latitude - b.latitude) < 0.00005 &&
+    Math.abs(a.longitude - b.longitude) < 0.00005
+  );
 }

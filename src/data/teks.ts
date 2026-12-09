@@ -24,23 +24,21 @@ export const TEKS = {
     pilihTitik: "Pilih Titik di Peta",
     lokasiSaya: "Lokasi Saya saat ini",
     tambahBaru: "Tambah Alamat Baru",
-    judulTersimpan: (jumlah: number) =>
-      `Alamat Tersimpan Lainnya (${jumlah})`,
+    judulTersimpan: (jumlah: number) => `Alamat Tersimpan Lainnya (${jumlah})`,
     kosong:
       "Belum ada alamat tersimpan. Pilih titik di peta untuk menambahkan alamat pertamamu.",
     ubahHint: "Ketuk untuk mengubah alamat",
   },
 
   pinpoint: {
-    petunjuk:
-      "Geser peta untuk menentukan titik pengantaran",
+    petunjuk: "Geser peta untuk menentukan titik pengantaran",
     konfirmasi: "Konfirmasi Lokasi",
   },
 
   detail: {
     labelKategori: "Kategori / Label Alamat",
-    labelWilayah: "Kecamatan & Kelurahan",
-    pilihWilayah: "Pilih kecamatan & kelurahan",
+    labelWilayah: "Kecamatan, Kota/Kabupaten & Kode Pos",
+    pilihWilayah: "Pilih kecamatan, kota & kode pos",
     simpanSheet: "Simpan",
     simpan: "Simpan Alamat Pengantaran",
     labelTitik: "Titik Pengantaran",
@@ -91,7 +89,8 @@ export const TEKS = {
       berhasil: {
         judul: "Klaim Berhasil",
         pesan: (poin: number) => `+${poin} Poin sudah masuk ke akunmu.`,
-        siklusSelesai: "Siklus 7 hari selesai. Klaim berikutnya mulai lagi dari Hari 1.",
+        siklusSelesai:
+          "Siklus 7 hari selesai. Klaim berikutnya mulai lagi dari Hari 1.",
       },
       gagal: { judul: "Gagal klaim", pesan: "Terjadi kesalahan, coba lagi." },
     },
@@ -123,7 +122,8 @@ export const TEKS = {
     kosongKatalog: "Belum ada voucher yang bisa ditukar saat ini.",
     konfirmasi: {
       judul: "Tukar voucher?",
-      pesan: (nama: string, biaya: string) => `${nama}\nPoinmu akan berkurang ${biaya} Pts.`,
+      pesan: (nama: string, biaya: string) =>
+        `${nama}\nPoinmu akan berkurang ${biaya} Pts.`,
       batal: "Batal",
       ya: "Tukar",
     },
@@ -138,13 +138,20 @@ export const TEKS = {
         judul: "Poin belum cukup",
         pesan: `Kamu butuh ${kurang} Pts lagi. Kumpulkan lewat Klaim Harian.`,
       }),
-      kedaluwarsa: { judul: "Voucher berakhir", pesan: "Voucher ini sudah tidak berlaku." },
+      kedaluwarsa: {
+        judul: "Voucher berakhir",
+        pesan: "Voucher ini sudah tidak berlaku.",
+      },
       umum: { judul: "Gagal menukar", pesan: "Terjadi kesalahan, coba lagi." },
     },
     milik: {
       kosong: "Belum ada voucher. Tukarkan poinmu di tab Tukar Voucher.",
       kosongFilter: "Tidak ada voucher di kategori ini.",
-      filter: { aktif: "Dapat Digunakan", terpakai: "Terpakai", kedaluwarsa: "Kedaluwarsa" },
+      filter: {
+        aktif: "Dapat Digunakan",
+        terpakai: "Terpakai",
+        kedaluwarsa: "Kedaluwarsa",
+      },
       pakai: "Pakai",
       terpakai: "Terpakai",
       berakhir: "Berakhir",
@@ -179,7 +186,8 @@ export const TEKS = {
     promoLabel: "PROMO HARI INI",
     promoSampai: (jam: string) => `s/d ${jam.replace(":", ".")} WIB`,
     hemat: (rupiah: string) => `Hemat ${rupiah}`,
-    terjual: (jumlah: string, satuan: string) => `Terjual ${jumlah} ${satuan} hari ini`,
+    terjual: (jumlah: string, satuan: string) =>
+      `Terjual ${jumlah} ${satuan} hari ini`,
     kosong: "Produk tidak ditemukan. Coba ubah kata pencarian atau kategori.",
     lihatProduk: (nama: string) => `Lihat ${nama}`,
     favoritTambah: (nama: string) => `Tambahkan ${nama} ke favorit`,
@@ -250,7 +258,8 @@ export const TEKS = {
       menunggu: (bank: string) => `Menunggu Transfer ${bank}`,
       sisa: "Sisa Waktu",
       habis: "Waktu pembayaran habis",
-      habisPesan: "Pesanan ini belum dibayar. Kembali ke keranjang untuk membuat tagihan baru.",
+      habisPesan:
+        "Pesanan ini belum dibayar. Kembali ke keranjang untuk membuat tagihan baru.",
     },
     rekening: {
       judul: (bank: string) => `${bank} Rekening`,
@@ -270,23 +279,29 @@ export const TEKS = {
       ongkir: "Ongkos Kurir",
       antar: (jendela: string) => `Pengantaran (${jendela})`,
       ambil: "Ambil di Toko",
-      ambilPesan: "Ambil pesanan langsung di kios setelah pembayaran terverifikasi.",
+      ambilPesan:
+        "Ambil pesanan langsung di kios setelah pembayaran terverifikasi.",
     },
     petunjuk: { judul: "Petunjuk Pembayaran" },
     sudahTransfer: "Saya Sudah Transfer",
     kembaliKeranjang: "Kembali ke Keranjang",
     konfirmasi: {
       judul: "Sudah transfer?",
-      pesan: (total: string) => `Pastikan Anda sudah mentransfer tepat ${total}.`,
+      pesan: (total: string) =>
+        `Pastikan Anda sudah mentransfer tepat ${total}.`,
       ya: "Ya, sudah transfer",
     },
     tidakDitemukan: "Tagihan tidak ditemukan. Buat pesanan dari keranjang.",
-    gagalBuat: { judul: "Gagal membuat tagihan", pesan: "Terjadi kesalahan, coba lagi." },
+    gagalBuat: {
+      judul: "Gagal membuat tagihan",
+      pesan: "Terjadi kesalahan, coba lagi.",
+    },
   },
 
   berhasil: {
     judul: "Pembayaran Berhasil!",
-    pesan: (bank: string) => `Terima kasih! Pesanan Anda telah terverifikasi ${bank}.`,
+    pesan: (bank: string) =>
+      `Terima kasih! Pesanan Anda telah terverifikasi ${bank}.`,
     danaMasuk: "Total Dana Masuk",
     lunas: "LUNAS",
     jadwal: {
@@ -324,7 +339,11 @@ export const TEKS = {
     judul: "Pesanan Saya",
     cari: "Cari No. Pesanan (#SM-...) atau produk",
     noPesanan: (no: string) => `No. Pesanan: #${no}`,
-    status: { disiapkan: "Disiapkan", dikirim: "Sedang Dikirim", selesai: "Selesai" },
+    status: {
+      disiapkan: "Disiapkan",
+      dikirim: "Sedang Dikirim",
+      selesai: "Selesai",
+    },
     jadwal: "Jadwal",
     estTiba: "Est. Tiba",
     diterima: (bagianHari: string) => `Diterima ${bagianHari}`,
@@ -408,7 +427,8 @@ export const TEKS = {
       telepon: "Nomor Telepon",
       placeholderNama: "Masukkan nama lengkap",
       placeholderTelepon: "Contoh: 081234567890",
-      catatanTelepon: "Nomor telepon yang diubah belum terverifikasi. Verifikasi OTP dapat dihubungkan saat backend autentikasi tersedia.",
+      catatanTelepon:
+        "Nomor telepon yang diubah belum terverifikasi. Verifikasi OTP dapat dihubungkan saat backend autentikasi tersedia.",
       simpan: "Simpan Perubahan",
       izinFoto: {
         judul: "Izin Galeri Dibutuhkan",
@@ -419,9 +439,18 @@ export const TEKS = {
         nama: "Nama lengkap tidak boleh kosong.",
         telepon: "Masukkan nomor telepon yang valid (9–15 digit).",
       },
-      berhasil: { judul: "Profil Diperbarui", pesan: "Perubahan profil berhasil disimpan." },
-      gagal: { judul: "Gagal Menyimpan", pesan: "Profil belum berhasil disimpan. Silakan coba lagi." },
-      gagalFoto: { judul: "Foto Gagal Dipilih", pesan: "Foto tidak dapat disimpan. Silakan pilih gambar lain." },
+      berhasil: {
+        judul: "Profil Diperbarui",
+        pesan: "Perubahan profil berhasil disimpan.",
+      },
+      gagal: {
+        judul: "Gagal Menyimpan",
+        pesan: "Profil belum berhasil disimpan. Silakan coba lagi.",
+      },
+      gagalFoto: {
+        judul: "Foto Gagal Dipilih",
+        pesan: "Foto tidak dapat disimpan. Silakan pilih gambar lain.",
+      },
     },
     segera: {
       judul: "Segera hadir",
@@ -433,9 +462,13 @@ export const TEKS = {
     judul: "Ngebelanjain",
     pesananSaya: "Pesanan Saya",
     kosongJudul: "Belum ada pesanan Ngebelanjain.",
-    kosongPesan: "Yuk, titip kebutuhan belanja pasar dan biar kami yang belanjain!",
+    kosongPesan:
+      "Yuk, titip kebutuhan belanja pasar dan biar kami yang belanjain!",
     mulai: "Mulai Ngebelanjain",
-    segera: { judul: "Segera hadir", pesan: "Layanan Ngebelanjain belum tersedia." },
+    segera: {
+      judul: "Segera hadir",
+      pesan: "Layanan Ngebelanjain belum tersedia.",
+    },
   },
 
   favorit: {
@@ -479,7 +512,8 @@ export const TEKS = {
     catatan: {
       judul: "Catatan Khusus Pelanggan",
       label: "Catatan untuk produk ini",
-      placeholder: "Contoh: pilih yang masih segar, pisahkan kemasan, atau instruksi khusus lainnya...",
+      placeholder:
+        "Contoh: pilih yang masih segar, pisahkan kemasan, atau instruksi khusus lainnya...",
     },
     subtotal: "Subtotal",
     jumlahCustom: {
@@ -491,11 +525,15 @@ export const TEKS = {
     keranjang: {
       berhasil: {
         judul: "Masuk keranjang",
-        pesan: (nama: string, jumlah: number) => `${jumlah} x ${nama} ditambahkan ke keranjang.`,
+        pesan: (nama: string, jumlah: number) =>
+          `${jumlah} x ${nama} ditambahkan ke keranjang.`,
         lanjut: "Lanjut belanja",
         lihat: "Lihat keranjang",
       },
-      gagal: { judul: "Gagal menambahkan", pesan: "Terjadi kesalahan, coba lagi." },
+      gagal: {
+        judul: "Gagal menambahkan",
+        pesan: "Terjadi kesalahan, coba lagi.",
+      },
     },
     bagikan: (nama: string, harga: string) => `${nama} - ${harga}`,
   },
@@ -503,8 +541,7 @@ export const TEKS = {
   peringatan: {
     lokasiTidakDitemukan: {
       judul: "Lokasi tidak ditemukan",
-      pesan:
-        "Coba kata kunci lain, atau pilih titik langsung di peta.",
+      pesan: "Coba kata kunci lain, atau pilih titik langsung di peta.",
     },
 
     lokasiTidakTersedia: {
