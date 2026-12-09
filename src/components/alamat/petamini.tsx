@@ -1,9 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import MapView from "react-native-maps";
+import { Mapbox } from "@/services/mapbox";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radius, spacing } from "@/theme";
 import { TEKS } from "@/data/teks";
-import { ZOOM_DELTA } from "@/services/lokasi";
+import { ZOOM_LEVEL } from "@/services/lokasi";
 import PinMarker from "@/components/alamat/pinmarker";
 
 type Props = {
@@ -23,22 +23,24 @@ export default function PetaMini({ latitude, longitude, onPress }: Props) {
     >
       {/* Dibungkus agar sentuhan sampai ke Pressable, bukan ditelan peta */}
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <MapView
+        <Mapbox.MapView
           key={`${latitude},${longitude}`}
           style={StyleSheet.absoluteFill}
-          initialRegion={{
-            latitude,
-            longitude,
-            latitudeDelta: ZOOM_DELTA,
-            longitudeDelta: ZOOM_DELTA,
-          }}
+          styleURL={Mapbox.StyleURL.Street}
           scrollEnabled={false}
           zoomEnabled={false}
           rotateEnabled={false}
           pitchEnabled={false}
-          toolbarEnabled={false}
-          liteMode
-        />
+          compassEnabled={false}
+          scaleBarEnabled={false}
+        >
+          <Mapbox.Camera
+            defaultSettings={{
+              centerCoordinate: [longitude, latitude],
+              zoomLevel: ZOOM_LEVEL,
+            }}
+          />
+        </Mapbox.MapView>
       </View>
 
       <PinMarker />

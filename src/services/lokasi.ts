@@ -11,7 +11,8 @@ export type HasilGeocode = {
 };
 
 export const KOORDINAT_DEFAULT: Koordinat = { latitude: -6.2088, longitude: 106.8456 }; // Jakarta
-export const ZOOM_DELTA = 0.005;
+export const ZOOM_LEVEL = 16; // setara ±ZOOM_DELTA 0.005 di react-native-maps
+const MAPBOX_TOKEN = process.env.EXPO_PUBLIC_MAPBOX_TOKEN ?? "";
 
 export async function pastikanIzinLokasi(): Promise<boolean> {
   const sekarang = await Location.getForegroundPermissionsAsync();
@@ -52,8 +53,40 @@ function susunAlamat(a: Location.LocationGeocodedAddress): HasilGeocode {
   return { jalan, wilayah, kota, kodePos, teks };
 }
 
-// Di Android, geocoding butuh izin lokasi sudah diberikan. Di sini tidak minta izin (tidak mengganggu).
+// Reverse geocode lewat Mapbox (tidak butuh izin lokasi). Struktur context mengikuti Geocoding API v6.
+async function alamatDariMapbox(c: Koordinat): Promise<HasilGeocode | null> {
+  if (!MAPBOX_TOKEN) return null;
+  try {
+    const url =
+      `https://api.mapbox.com/search/geocode/v6/reverse` +
+      `?longitude=${c.longitude}&latitude=${c.latitude}` +
+      `&language=id&country=id&limit=1&access_token=${MAPBOX_TOKEN}`;
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const json = await res.json();
+    const f = json?.features?.[0];
+    if (!f) return null;
+
+    const p = f.properties ?? {};
+    const ctx = p.context ?? {};
+    const jalan: string = ctx.address?.name ?? ctx.street?.name ?? p.name ?? "";
+    const wilayah = unik([ctx.locality?.name, ctx.district?.name]).join(", ");
+    const kota: string = (ctx.place?.name ?? "").replace(/^Kota\s+/i, "").trim();
+    const kodePos: string = ctx.postcode?.name ?? "";
+    const teks: string =
+      p.full_address || unik([jalan, wilayah, kota, ctx.region?.name, kodePos]).join(", ");
+
+    return { jalan, wilayah, kota, kodePos, teks };
+  } catch {
+    return null;
+  }
+}
+
 export async function alamatDariKoordinat(c: Koordinat): Promise<HasilGeocode | null> {
+  const dariMapbox = await alamatDariMapbox(c);
+  if (dariMapbox) return dariMapbox;
+
+  // Cadangan: geocoder bawaan HP
   try {
     const izin = await Location.getForegroundPermissionsAsync();
     if (!izin.granted) return null;

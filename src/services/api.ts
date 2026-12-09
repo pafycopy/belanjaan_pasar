@@ -1,8 +1,8 @@
 // Klien HTTP tipis untuk backend Belanjaan Pasar.
 // Alamat server diatur lewat EXPO_PUBLIC_API_URL (lihat .env.example); bawaannya server produksi.
 
-// export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "https://api.belanjaanpasar.com").replace(/\/+$/, "");
-export const API_URL = (process.env.EXPO_PUBLIC_API_LOKAL_URL ?? "http://10.0.2.2:8000").replace(/\/+$/, "");
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "https://api.belanjaanpasar.com").replace(/\/+$/, "");
+// export const API_URL = (process.env.EXPO_PUBLIC_API_LOKAL_URL ?? "http://10.0.2.2:8000").replace(/\/+$/, "");
 
 const BATAS_WAKTU_MS = 15000;
 

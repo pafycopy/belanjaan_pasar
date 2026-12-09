@@ -1,13 +1,14 @@
 import { RefObject, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
-import MapView, { Region } from "react-native-maps";
+import type Mapbox from "@rnmapbox/maps";
+import type { MapState } from "@rnmapbox/maps";
 import { Alamat } from "@/types/alamat";
 import { TEKS } from "@/data/teks";
 import {
   HasilGeocode,
   Koordinat,
   KOORDINAT_DEFAULT,
-  ZOOM_DELTA,
+  ZOOM_LEVEL,
   alamatDariKoordinat,
   ambilPosisiSaya,
   pastikanIzinLokasi,
@@ -15,30 +16,33 @@ import {
 } from "@/services/lokasi";
 
 type Opsi = {
-  mapRef: RefObject<MapView | null>; // ref peta dimiliki layar, hook hanya menggerakkannya
-  existing?: Alamat;               // mode ubah
+  cameraRef: RefObject<Mapbox.Camera | null>; // ref kamera dimiliki layar, hook hanya menggerakkannya
+  existing?: Alamat; // mode ubah
   titikPencarian: Koordinat | null; // titik dari kotak cari (jika ada)
-  bukaDiGps: boolean;              // dibuka lewat tombol "Lokasi Saya"
+  bukaDiGps: boolean; // dibuka lewat tombol "Lokasi Saya"
 };
 
 /**
  * Seluruh logika layar peta (izin, GPS, geocode, titik pin) dipisah dari tampilan.
  * Layar cukup merender nilai yang dikembalikan hook ini.
  */
-export function usePinpoint({ mapRef, existing, titikPencarian, bukaDiGps }: Opsi) {
+export function usePinpoint({ cameraRef, existing, titikPencarian, bukaDiGps }: Opsi) {
   const urutanGeocode = useRef(0);
 
-  // Titik awal: titik dari pemanggil (hasil pencarian / titik yang sedang dipakai formulir)
-  // > alamat yang diubah > default (lalu digeser ke posisi user bila izin ada)
-  const [wilayahAwal] = useState<Region>(() => {
-    const titik =
+  // Titik awal: titik dari pemanggil > alamat yang diubah > default (lalu digeser ke posisi user bila izin ada)
+  const [kameraAwal] = useState(() => {
+    const t =
       titikPencarian ??
       (existing ? { latitude: existing.latitude, longitude: existing.longitude } : KOORDINAT_DEFAULT);
-    return { ...titik, latitudeDelta: ZOOM_DELTA, longitudeDelta: ZOOM_DELTA };
+    return {
+      centerCoordinate: [t.longitude, t.latitude] as [number, number], // Mapbox: [lng, lat]
+      zoomLevel: ZOOM_LEVEL,
+    };
   });
+
   const [titik, setTitik] = useState<Koordinat>({
-    latitude: wilayahAwal.latitude,
-    longitude: wilayahAwal.longitude,
+    latitude: kameraAwal.centerCoordinate[1],
+    longitude: kameraAwal.centerCoordinate[0],
   });
   const [hasil, setHasil] = useState<HasilGeocode | null>(null);
   const [mencari, setMencari] = useState(false);
@@ -49,20 +53,20 @@ export function usePinpoint({ mapRef, existing, titikPencarian, bukaDiGps }: Ops
     Alert.alert(TEKS.peringatan.lokasiTidakTersedia.judul, TEKS.peringatan.lokasiTidakTersedia.pesan);
 
   const geserKe = (c: Koordinat) => {
-    mapRef.current?.animateToRegion(
-      { ...c, latitudeDelta: ZOOM_DELTA, longitudeDelta: ZOOM_DELTA },
-      400
-    );
+    cameraRef.current?.setCamera({
+      centerCoordinate: [c.longitude, c.latitude],
+      zoomLevel: ZOOM_LEVEL,
+      animationDuration: 400,
+    });
   };
 
-  // Saat layar dibuka: minta izin lokasi (dibutuhkan untuk mengisi alamat otomatis dari pin)
+  // Saat layar dibuka: minta izin lokasi, lalu buka peta di posisi user bila perlu
   useEffect(() => {
     let aktif = true;
     (async () => {
       const izin = await pastikanIzinLokasi();
       if (!aktif) return;
       setAdaIzin(izin);
-      // Alamat baru tanpa titik dari pencarian: buka peta di posisi user
       if (!existing && !titikPencarian) {
         const pos = await ambilPosisiSaya();
         if (!aktif) return;
@@ -85,8 +89,10 @@ export function usePinpoint({ mapRef, existing, titikPencarian, bukaDiGps }: Ops
     setHasil(h);
   };
 
-  const onRegionChangeComplete = (region: Region) => {
-    const c = { latitude: region.latitude, longitude: region.longitude };
+  // Pengganti onRegionChangeComplete: dipanggil saat peta berhenti bergerak
+  const onMapIdle = (state: MapState) => {
+    const [longitude, latitude] = state.properties.center;
+    const c = { latitude, longitude };
     setTitik(c);
     // Mode ubah: selama pin masih di titik tersimpan, pakai data lama (jangan geocode ulang)
     if (existing && samaTempat(c, existing)) {
@@ -128,12 +134,12 @@ export function usePinpoint({ mapRef, existing, titikPencarian, bukaDiGps }: Ops
 
   return {
     titik,
-    wilayahAwal,
+    kameraAwal,
     adaIzin,
     mencari,
     mencariGps,
     teksLokasi,
-    onRegionChangeComplete,
+    onMapIdle,
     pakaiLokasiSaya,
     paramsLanjut,
   };

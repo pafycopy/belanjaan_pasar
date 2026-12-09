@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { StyleSheet, View } from "react-native";
-import MapView from "react-native-maps";
+import { Mapbox } from "@/services/mapbox";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors } from "@/theme";
 import { Alamat, useAlamat } from "@/context/alamat";
@@ -34,25 +34,30 @@ function Peta({ existing }: { existing?: Alamat }) {
   const router = useRouter();
   const { gps, lat, lng, dariDetail } = useLocalSearchParams<Params>();
 
-  const mapRef = useRef<MapView>(null);
-  const peta = usePinpoint({
-    mapRef,
-    existing,
-    titikPencarian: parseKoordinat(lat, lng),
-    bukaDiGps: gps === "1",
-  });
+  const cameraRef = useRef<Mapbox.Camera>(null);
+const peta = usePinpoint({
+  cameraRef,
+  existing,
+  titikPencarian: parseKoordinat(lat, lng),
+  bukaDiGps: gps === "1",
+});
 
-  return (
-    <View style={styles.screen}>
-      <MapView
-        ref={mapRef}
-        style={StyleSheet.absoluteFill}
-        initialRegion={peta.wilayahAwal}
-        onRegionChangeComplete={peta.onRegionChangeComplete}
-        showsUserLocation={peta.adaIzin}
-        showsMyLocationButton={false}
-        toolbarEnabled={false}
-      />
+return (
+  <View style={styles.screen}>
+    <Mapbox.MapView
+      style={StyleSheet.absoluteFill}
+      styleURL={Mapbox.StyleURL.Street}
+      onMapIdle={peta.onMapIdle}
+      compassEnabled={false}
+      scaleBarEnabled={false}
+      logoPosition={{ top: 14, left: 14 }}
+      attributionPosition={{ top: 14, left: 96 }}
+    >
+      <Mapbox.Camera ref={cameraRef} defaultSettings={peta.kameraAwal} />
+      {peta.adaIzin && <Mapbox.LocationPuck puckBearingEnabled={false} />}
+    </Mapbox.MapView>
+
+    {/* sisanya (PinMarker, RoundIconButton, PinCard) tetap sama */}
 
       <PinMarker />
 
