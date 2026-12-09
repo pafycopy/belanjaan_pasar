@@ -22,7 +22,6 @@ import { TEKS } from "@/data/teks";
 import {
   kategoriIdAwal,
   keAlamatInput,
-  labelDenganKota,
   nilaiAwalForm,
   ringkasanWilayah,
 } from "@/utils/alamat";
@@ -49,6 +48,7 @@ type Params = {
   lat?: string;
   lng?: string;
   jalan?: string;
+  kelurahan?: string;
   wilayah?: string;
   kota?: string;
   kodePos?: string;
@@ -118,18 +118,17 @@ function Form({
 
   const pakaiKustom = kategoriId === KATEGORI_LAINNYA.id;
 
-  // Kembali dari layar peta: isi ulang alamat dari hasil geocode titik baru.
-  // Isian lain (nama, patokan, kategori) tidak disentuh.
-  const { jalan, wilayah, kota, kodePos } = params;
+  const { jalan, kelurahan, wilayah, kota, kodePos } = params;
   useEffect(() => {
     const dariPeta: Partial<Record<KunciForm, string>> = {};
     if (jalan) dariPeta.jalan = jalan;
+    if (kelurahan) dariPeta.kelurahan = kelurahan;
     if (wilayah) dariPeta.wilayah = wilayah;
     if (kota) dariPeta.kota = kota;
     if (kodePos) dariPeta.kodePos = kodePos;
     if (Object.keys(dariPeta).length > 0) form.ubahBanyak(dariPeta);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jalan, wilayah, kota, kodePos]);
+  }, [jalan, kelurahan, wilayah, kota, kodePos]);
 
   // Buka layar peta di titik yang sedang dipakai; hasilnya kembali ke formulir ini
   const keUbahTitik = () =>
@@ -261,27 +260,34 @@ function Form({
           error={errors.namaPenerima}
         />
 
-        <FormField
-          label={labelDenganKota(TEKS.detail.labelWilayah, nilai.kota)}
-          wajib
-          error={errors.wilayah}
-        >
-          <PickerRow
-            icon="map-outline"
-            title={nilai.wilayah}
-            subtitle={ringkasanWilayah(nilai.rt, nilai.rw, nilai.kodePos)}
-            placeholder={TEKS.detail.pilihWilayah}
-            invalid={!!errors.wilayah}
-            onPress={() => setSheetTerbuka(true)}
-          />
-        </FormField>
-
         <TextField
           field={FIELD_ALAMAT.jalan}
           value={nilai.jalan}
           onChangeText={(v) => form.ubah("jalan", v)}
           error={errors.jalan}
         />
+
+        <TextField
+          field={FIELD_ALAMAT.kelurahan}
+          value={nilai.kelurahan}
+          onChangeText={(v) => form.ubah("kelurahan", v)}
+          error={errors.kelurahan}
+        />
+
+        <FormField
+          label={TEKS.detail.labelWilayah}
+          wajib
+          error={errors.wilayah}
+        >
+          <PickerRow
+            icon="map-outline"
+            title={nilai.wilayah}
+            subtitle={ringkasanWilayah(nilai.kota, nilai.kodePos)}
+            placeholder={TEKS.detail.pilihWilayah}
+            invalid={!!errors.wilayah}
+            onPress={() => setSheetTerbuka(true)}
+          />
+        </FormField>
 
         <PatokanCard
           field={FIELD_ALAMAT.patokan}
@@ -311,8 +317,6 @@ function Form({
           awal={{
             wilayah: nilai.wilayah,
             kota: nilai.kota,
-            rt: nilai.rt,
-            rw: nilai.rw,
             kodePos: nilai.kodePos,
           }}
           onSimpan={(data) => {

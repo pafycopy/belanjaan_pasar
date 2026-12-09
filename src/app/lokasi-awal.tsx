@@ -174,14 +174,16 @@ export default function LokasiAwal() {
         <Ionicons name="arrow-back" size={20} color="#263247" />
       </Pressable>
 
-      <RoundIconButton
-        icon="locate"
-        loading={peta.mencariGps}
-        onPress={peta.pakaiLokasiSaya}
-        style={[s.lokasiSaya, { top: insets.top + 8 }]}
-      />
+      <View style={s.dasar} pointerEvents="box-none">
+        <View style={s.aksi} pointerEvents="box-none">
+          <RoundIconButton
+            icon="locate"
+            loading={peta.mencariGps}
+            onPress={peta.pakaiLokasiSaya}
+          />
+        </View>
 
-      <View style={[s.sheet, { paddingBottom: insets.bottom + 14 }]}>
+       <View style={[s.sheet, { paddingBottom: insets.bottom + 14 }]}>
         <Text style={s.judul}>
           Tentukan titik alamat untuk melihat pasar terdekat
         </Text>
@@ -266,6 +268,7 @@ export default function LokasiAwal() {
           disabled={!bisaLanjut}
         />
       </View>
+      </View>
     </View>
   );
 }
@@ -283,12 +286,7 @@ const s = StyleSheet.create({
     justifyContent: "center",
     elevation: 4,
   },
-  lokasiSaya: { position: "absolute", right: 14 },
   sheet: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
     backgroundColor: colors.white,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,

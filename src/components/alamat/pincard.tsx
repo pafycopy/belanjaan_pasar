@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -5,35 +6,58 @@ import { colors, radius, spacing } from "@/theme";
 import { TEKS } from "@/data/teks";
 import Button from "@/components/ui/button";
 
-type Props = { teks: string; mencari: boolean; onKonfirmasi: () => void };
+type Props = {
+  teks: string;
+  mencari: boolean;
+  onKonfirmasi: () => void;
+  // Tombol melayang (mis. "lokasi saya"): tampil di tengah, tepat di atas kartu putih
+  aksiMengambang?: ReactNode;
+};
 
 // Kartu di bawah peta: alamat titik pin + tombol konfirmasi
-export default function PinCard({ teks, mencari, onKonfirmasi }: Props) {
+export default function PinCard({
+  teks,
+  mencari,
+  onKonfirmasi,
+  aksiMengambang,
+}: Props) {
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }]}>
-      <View style={styles.baris}>
-        {mencari ? (
-          <ActivityIndicator size="small" color={colors.primary} />
-        ) : (
-          <Ionicons name="navigate-outline" size={18} color={colors.primary} />
-        )}
-        <Text style={styles.teks} numberOfLines={3}>
-          {teks}
-        </Text>
+    // Kartu dan tombol ditumpuk dalam satu wadah, jadi tombol selalu menempel di atas kartu
+    // berapa pun tingginya, dan tetap bisa disentuh di Android.
+    <View style={styles.dasar} pointerEvents="box-none">
+      {aksiMengambang ? (
+        <View style={styles.aksi} pointerEvents="box-none">
+          {aksiMengambang}
+        </View>
+      ) : null}
+
+      <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }]}>
+        <View style={styles.baris}>
+          {mencari ? (
+            <ActivityIndicator size="small" color={colors.primary} />
+          ) : (
+            <Ionicons name="navigate-outline" size={18} color={colors.primary} />
+          )}
+          <Text style={styles.teks} numberOfLines={3}>
+            {teks}
+          </Text>
+        </View>
+        <Button
+          label={TEKS.pinpoint.konfirmasi}
+          onPress={onKonfirmasi}
+          disabled={mencari}
+        />
       </View>
-      <Button label={TEKS.pinpoint.konfirmasi} onPress={onKonfirmasi} disabled={mencari} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  dasar: { position: "absolute", left: 0, right: 0, bottom: 0 },
+  aksi: { alignItems: "center", marginBottom: spacing.md },
   sheet: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
     backgroundColor: colors.white,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,

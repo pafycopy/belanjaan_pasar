@@ -11,6 +11,7 @@ export type NilaiForm = Record<KunciForm, string>;
 // Isian yang datang dari layar peta (hasil geocode); menang atas data alamat lama
 export type IsianDariPeta = {
   jalan?: string;
+  kelurahan?: string;
   wilayah?: string;
   kota?: string;
   kodePos?: string;
@@ -27,15 +28,18 @@ export function nilaiAwalForm(
 ): NilaiForm {
   const kustom =
     existing && !cariKategori(existing.kategori) ? existing.kategori : "";
+  const jalanLama = [existing?.jalan, formatRtRw(existing?.rt, existing?.rw)]
+    .filter(Boolean)
+    .join(", ");
   return {
     namaPenerima: existing?.namaPenerima ?? "",
-    jalan: dariPeta.jalan ?? existing?.jalan ?? "",
+    // `||` (bukan `??`): hasil geocode kosong tidak boleh menimpa isian yang sudah ada
+    jalan: dariPeta.jalan || jalanLama,
+    kelurahan: dariPeta.kelurahan || existing?.kelurahan || "",
     patokan: existing?.patokan ?? "",
     kategoriKustom: kustom,
     wilayah: dariPeta.wilayah ?? existing?.wilayah ?? "",
     kota: dariPeta.kota ?? existing?.kota ?? "",
-    rt: existing?.rt ?? "",
-    rw: existing?.rw ?? "",
     kodePos: dariPeta.kodePos ?? existing?.kodePos ?? "",
   };
 }
@@ -63,10 +67,9 @@ export function keAlamatInput(p: {
     namaPenerima: n.namaPenerima.trim(),
     noHp: p.noHp,
     jalan: n.jalan.trim(),
+    kelurahan: n.kelurahan.trim() || undefined,
     wilayah: n.wilayah.trim(),
     kota: n.kota.trim() || undefined,
-    rt: n.rt.trim() || undefined,
-    rw: n.rw.trim() || undefined,
     kodePos: n.kodePos.trim() || undefined,
     patokan: n.patokan.trim() || undefined,
     latitude: p.latitude,
@@ -88,25 +91,15 @@ export function formatRtRw(rt?: string, rw?: string): string {
   return rt || rw ? `RT ${rt || "-"} / RW ${rw || "-"}` : "";
 }
 
-export function ringkasanWilayah(
-  rt: string,
-  rw: string,
-  kodePos: string,
-): string {
-  const kp = kodePos ? `(Kode Pos ${kodePos})` : "";
-  return [formatRtRw(rt, rw), kp].filter(Boolean).join(" ");
+export function ringkasanWilayah(kota: string, kodePos: string): string {
+  const kp = kodePos ? `Kode Pos ${kodePos}` : "";
+  return [kota, kp].filter(Boolean).join(" • ");
 }
 
-// "Kecamatan & Kelurahan (Jakarta Barat)"
-export function labelDenganKota(dasar: string, kota: string): string {
-  return kota ? `${dasar} (${kota})` : dasar;
-}
-
-// "Jl. Melati No. 14, RT 04 / RW 02, Kramat Jati, Jakarta Timur"
 export function formatAlamatLengkap(
-  a: Pick<Alamat, "jalan" | "wilayah" | "kota" | "rt" | "rw">,
+  a: Pick<Alamat, "jalan" | "kelurahan" | "wilayah" | "kota" | "rt" | "rw">,
 ): string {
-  return [a.jalan, formatRtRw(a.rt, a.rw), a.wilayah, a.kota]
+  return [a.jalan, formatRtRw(a.rt, a.rw), a.kelurahan, a.wilayah, a.kota]
     .filter(Boolean)
     .join(", ");
 }

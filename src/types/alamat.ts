@@ -4,10 +4,9 @@ export type Alamat = {
   namaPenerima: string;
   noHp?: string; // no. HP penerima (untuk kurir)
   jalan: string; // alamat lengkap dan nomor
+  kelurahan?: string; 
   wilayah: string; // kecamatan dan kelurahan
   kota?: string; // kota / kabupaten (contoh: "Jakarta Barat")
-  rt?: string;
-  rw?: string;
   kodePos?: string;
   patokan?: string;
   latitude: number;
