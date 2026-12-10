@@ -1,7 +1,9 @@
 // Klien HTTP tipis untuk backend Belanjaan Pasar.
 // Alamat server diatur lewat EXPO_PUBLIC_API_URL (lihat .env.example); bawaannya server produksi.
 
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "https://api.belanjaanpasar.com").replace(/\/+$/, "");
+export const API_URL = (
+  process.env.EXPO_PUBLIC_API_URL ?? "https://api.belanjaanpasar.com"
+).replace(/\/+$/, "");
 // export const API_URL = (process.env.EXPO_PUBLIC_API_LOKAL_URL ?? "http://10.0.2.2:8000").replace(/\/+$/, "");
 
 const BATAS_WAKTU_MS = 15000;
@@ -37,17 +39,28 @@ function susunQuery(query?: Query): string {
   if (!query) return "";
   const bagian = Object.entries(query)
     .filter(([, nilai]) => nilai !== undefined && nilai !== "")
-    .map(([kunci, nilai]) => `${encodeURIComponent(kunci)}=${encodeURIComponent(String(nilai))}`);
+    .map(
+      ([kunci, nilai]) =>
+        `${encodeURIComponent(kunci)}=${encodeURIComponent(String(nilai))}`,
+    );
   return bagian.length > 0 ? `?${bagian.join("&")}` : "";
 }
 
-type Opsi = { metode: "GET" | "POST"; query?: Query; body?: unknown; sinyal?: AbortSignal };
+type Opsi = {
+  metode: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  query?: Query;
+  body?: unknown;
+  sinyal?: AbortSignal;
+};
 
 /**
  * Panggilan dasar ke backend. Melempar ApiError bila gagal.
  * Bila `sinyal` dibatalkan oleh pemanggil, error aslinya (AbortError) diteruskan apa adanya.
  */
-async function panggil<T>(path: string, { metode, query, body, sinyal }: Opsi): Promise<T> {
+async function panggil<T>(
+  path: string,
+  { metode, query, body, sinyal }: Opsi,
+): Promise<T> {
   const pengendali = new AbortController();
   const batalkan = () => pengendali.abort();
   if (sinyal?.aborted) batalkan();
@@ -69,7 +82,10 @@ async function panggil<T>(path: string, { metode, query, body, sinyal }: Opsi): 
       });
     } catch (error) {
       if (sinyal?.aborted) throw error;
-      throw new ApiError(0, "Tidak bisa terhubung ke server. Periksa koneksi internet Anda.");
+      throw new ApiError(
+        0,
+        "Tidak bisa terhubung ke server. Periksa koneksi internet Anda.",
+      );
     }
 
     let isi: unknown = null;
@@ -87,7 +103,9 @@ async function panggil<T>(path: string, { metode, query, body, sinyal }: Opsi): 
       };
       throw new ApiError(
         res.status,
-        typeof obj.message === "string" ? obj.message : `Permintaan gagal (${res.status}).`,
+        typeof obj.message === "string"
+          ? obj.message
+          : `Permintaan gagal (${res.status}).`,
         {
           kode: typeof obj.error_code === "string" ? obj.error_code : undefined,
           galat:
@@ -106,9 +124,28 @@ async function panggil<T>(path: string, { metode, query, body, sinyal }: Opsi): 
 }
 
 /** GET JSON dari backend. */
-export const ambilJson = <T>(path: string, query?: Query, sinyal?: AbortSignal) =>
-  panggil<T>(path, { metode: "GET", query, sinyal });
+export const ambilJson = <T>(
+  path: string,
+  query?: Query,
+  sinyal?: AbortSignal,
+) => panggil<T>(path, { metode: "GET", query, sinyal });
 
 /** POST JSON ke backend. */
-export const kirimJson = <T>(path: string, body?: unknown, sinyal?: AbortSignal) =>
-  panggil<T>(path, { metode: "POST", body: body ?? {}, sinyal });
+export const kirimJson = <T>(
+  path: string,
+  body?: unknown,
+  sinyal?: AbortSignal,
+) => panggil<T>(path, { metode: "POST", body: body ?? {}, sinyal });
+
+export const ubahJson = <T>(
+  path: string,
+  body?: unknown,
+  sinyal?: AbortSignal,
+) => panggil<T>(path, { metode: "PUT", body: body ?? {}, sinyal });
+export const tambalJson = <T>(
+  path: string,
+  body?: unknown,
+  sinyal?: AbortSignal,
+) => panggil<T>(path, { metode: "PATCH", body: body ?? {}, sinyal });
+export const hapusJson = <T>(path: string, sinyal?: AbortSignal) =>
+  panggil<T>(path, { metode: "DELETE", sinyal });

@@ -1,6 +1,14 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { Alamat, AlamatInput } from "@/types/alamat";
 import { alamatRepository as repo } from "@/services/alamatrepository";
+import { useSesi } from "@/context/sesi";
 
 // Tipe tetap bisa diimpor dari sini seperti sebelumnya
 export type { Alamat, AlamatInput } from "@/types/alamat";
@@ -14,51 +22,65 @@ type AlamatContextValue = {
   hapus: (id: string) => void;
   // Tanpa id = tambah baru (otomatis jadi alamat terpilih). Dengan id = perbarui.
   simpan: (data: AlamatInput, id?: string) => Promise<Alamat>;
+  // Ambil ulang dari server, mis. tepat setelah login (saat sesi belum ditandai masuk).
+  muatUlang: () => Promise<void>;
 };
 
 const AlamatContext = createContext<AlamatContextValue | null>(null);
 
+// Alamat terpilih = alamat utama di server; bila belum ada yang utama, yang pertama.
+const idUtama = (semua: Alamat[]) =>
+  semua.find((a) => a.isUtama)?.id ?? semua[0]?.id ?? null;
+
 export function AlamatProvider({ children }: { children: ReactNode }) {
+  const { masuk, memuat: sesiMemuat } = useSesi();
   const [daftar, setDaftar] = useState<Alamat[]>([]);
   const [terpilihId, setTerpilihId] = useState<string | null>(null);
   const [memuat, setMemuat] = useState(true);
 
-  // Muat data dari penyimpanan saat app dibuka
+  const muatUlang = useCallback(async () => {
+    const semua = await repo.ambilSemua();
+    setDaftar(semua);
+    setTerpilihId(idUtama(semua));
+  }, []);
+
+  // Alamat milik akun: dimuat saat sesi aktif, dikosongkan saat keluar
   useEffect(() => {
+    if (sesiMemuat) return;
+    if (!masuk) {
+      setDaftar([]);
+      setTerpilihId(null);
+      setMemuat(false);
+      return;
+    }
     let aktif = true;
-    (async () => {
-      try {
-        const [semua, idTersimpan] = await Promise.all([repo.ambilSemua(), repo.ambilIdTerpilih()]);
-        if (!aktif) return;
-        const idValid = idTersimpan && semua.some((a) => a.id === idTersimpan) ? idTersimpan : null;
-        const idAkhir = idValid ?? semua[0]?.id ?? null;
-        setDaftar(semua);
-        setTerpilihId(idAkhir);
-        if (idAkhir !== idTersimpan) await repo.simpanIdTerpilih(idAkhir);
-      } finally {
+    setMemuat(true);
+    muatUlang()
+      .catch(() => {})
+      .finally(() => {
         if (aktif) setMemuat(false);
-      }
-    })();
+      });
     return () => {
       aktif = false;
     };
-  }, []);
+  }, [sesiMemuat, masuk, muatUlang]);
+
+  // Bila permintaan ke server gagal, ambil ulang supaya tampilan kembali sama dengan server
+  const pulihkan = () => void muatUlang().catch(() => {});
 
   const pilih = (id: string) => {
     setTerpilihId(id);
-    void repo.simpanIdTerpilih(id).catch(() => {});
+    setDaftar((list) => list.map((a) => ({ ...a, isUtama: a.id === id })));
+    void repo.jadikanUtama(id).catch(pulihkan);
   };
 
   const hapus = (id: string) => {
     const sisa = daftar.filter((a) => a.id !== id);
-    setDaftar(sisa);
-    void repo.hapus(id).catch(() => {});
-    // Kalau yang dihapus sedang terpilih, pindah ke alamat pertama yang tersisa
-    if (terpilihId === id) {
-      const berikutnya = sisa[0]?.id ?? null;
-      setTerpilihId(berikutnya);
-      void repo.simpanIdTerpilih(berikutnya).catch(() => {});
-    }
+    // Yang dihapus sedang terpilih: pindah ke alamat pertama yang tersisa (sama dengan aturan server)
+    const baruTerpilih = terpilihId === id ? (sisa[0]?.id ?? null) : terpilihId;
+    setDaftar(sisa.map((a) => ({ ...a, isUtama: a.id === baruTerpilih })));
+    setTerpilihId(baruTerpilih);
+    void repo.hapus(id).catch(pulihkan);
   };
 
   const simpan = async (data: AlamatInput, id?: string) => {
@@ -67,17 +89,27 @@ export function AlamatProvider({ children }: { children: ReactNode }) {
       setDaftar((list) => list.map((a) => (a.id === id ? baru : a)));
       return baru;
     }
-    const baru = await repo.buat(data);
-    setDaftar((list) => [...list, baru]);
+    const baru = await repo.buat({ ...data, isUtama: true });
+    setDaftar((list) => [...list.map((a) => ({ ...a, isUtama: false })), baru]);
     setTerpilihId(baru.id);
-    await repo.simpanIdTerpilih(baru.id);
     return baru;
   };
 
   const terpilih = daftar.find((a) => a.id === terpilihId) ?? null;
 
   return (
-    <AlamatContext.Provider value={{ daftar, terpilihId, terpilih, memuat, pilih, hapus, simpan }}>
+    <AlamatContext.Provider
+      value={{
+        daftar,
+        terpilihId,
+        terpilih,
+        memuat,
+        pilih,
+        hapus,
+        simpan,
+        muatUlang,
+      }}
+    >
       {children}
     </AlamatContext.Provider>
   );

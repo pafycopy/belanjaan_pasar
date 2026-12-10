@@ -1,83 +1,118 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alamat, AlamatInput } from "@/types/alamat";
+import {
+  ambilJson,
+  hapusJson,
+  kirimJson,
+  tambalJson,
+  ubahJson,
+} from "@/services/api";
 
 /**
- * Kontrak akses data alamat.
- * Context dan layar hanya bicara ke interface ini, bukan langsung ke AsyncStorage.
- * Saat backend siap: buat implementasi baru (fetch ke API) lalu ganti `alamatRepository`
- * di baris paling bawah file ini. Layar dan context tidak perlu diubah.
+ * Kontrak akses data alamat. Context dan layar hanya bicara ke interface ini.
+ * Alamat disimpan di server (per akun customer), jadi ikut pindah bila login di HP lain.
  */
 export interface AlamatRepository {
   ambilSemua(): Promise<Alamat[]>;
   buat(data: AlamatInput): Promise<Alamat>;
   perbarui(id: string, data: AlamatInput): Promise<Alamat>;
   hapus(id: string): Promise<void>;
-  ambilIdTerpilih(): Promise<string | null>;
-  simpanIdTerpilih(id: string | null): Promise<void>;
+  jadikanUtama(id: string): Promise<Alamat>;
 }
 
-const KUNCI_DAFTAR = "belanjaan_pasar:alamat:v1";
-const KUNCI_TERPILIH = "belanjaan_pasar:alamat_terpilih:v1";
+// Bentuk data dari backend (AddressResource)
+type AlamatApi = {
+  address_id: number;
+  label: string;
+  recipient_name: string;
+  recipient_phone: string | null;
+  street_address: string | null;
+  kelurahan: string | null;
+  kecamatan: string | null;
+  city: string | null;
+  postal_code: string | null;
+  landmark: string | null;
+  full_address: string;
+  latitude: number;
+  longitude: number;
+  market_id: number | null;
+  distance_km: number | null;
+  is_default: boolean;
+};
 
-async function bacaSemua(): Promise<Alamat[]> {
-  try {
-    const raw = await AsyncStorage.getItem(KUNCI_DAFTAR);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as Alamat[]) : [];
-  } catch {
-    return [];
-  }
+function dariApi(a: AlamatApi): Alamat {
+  return {
+    id: String(a.address_id),
+    kategori: a.label,
+    namaPenerima: a.recipient_name,
+    noHp: a.recipient_phone ?? undefined,
+    // Alamat lama (sebelum dipecah per kolom) hanya punya teks gabungan
+    jalan: a.street_address ?? a.full_address,
+    kelurahan: a.kelurahan ?? undefined,
+    wilayah: a.kecamatan ?? "",
+    kota: a.city ?? undefined,
+    kodePos: a.postal_code ?? undefined,
+    patokan: a.landmark ?? undefined,
+    latitude: a.latitude,
+    longitude: a.longitude,
+    jarakKm: a.distance_km ?? undefined,
+    pasarId: a.market_id ?? undefined,
+    isUtama: a.is_default,
+  };
 }
 
-async function tulisSemua(daftar: Alamat[]): Promise<void> {
-  await AsyncStorage.setItem(KUNCI_DAFTAR, JSON.stringify(daftar));
+// Kolom kosong (undefined) tidak dikirim. full_address tidak dikirim: server yang menyusunnya.
+function keApi(d: AlamatInput) {
+  return {
+    label: d.kategori,
+    recipient_name: d.namaPenerima,
+    recipient_phone: d.noHp,
+    street_address: d.jalan,
+    kelurahan: d.kelurahan,
+    kecamatan: d.wilayah,
+    city: d.kota,
+    postal_code: d.kodePos,
+    landmark: d.patokan,
+    latitude: d.latitude,
+    longitude: d.longitude,
+    market_id: d.pasarId,
+    is_default: d.isUtama,
+  };
 }
 
-function buatId(): string {
-  return `lokal-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-// Implementasi sementara: disimpan di HP (bertahan setelah app ditutup).
-const alamatLokal: AlamatRepository = {
+const alamatApi: AlamatRepository = {
   async ambilSemua() {
-    return bacaSemua();
+    const res = await ambilJson<{ data: AlamatApi[] }>(
+      "/api/customer/addresses",
+    );
+    return res.data.map(dariApi);
   },
 
   async buat(data) {
-    const baru: Alamat = { ...data, id: buatId() };
-    const daftar = await bacaSemua();
-    await tulisSemua([...daftar, baru]);
-    return baru;
+    const res = await kirimJson<{ data: AlamatApi }>(
+      "/api/customer/addresses",
+      keApi(data),
+    );
+    return dariApi(res.data);
   },
 
   async perbarui(id, data) {
-    const daftar = await bacaSemua();
-    const lama = daftar.find((a) => a.id === id);
-    if (!lama) throw new Error("Alamat tidak ditemukan");
-    const baru: Alamat = { ...lama, ...data, id };
-    await tulisSemua(daftar.map((a) => (a.id === id ? baru : a)));
-    return baru;
+    const res = await ubahJson<{ data: AlamatApi }>(
+      `/api/customer/addresses/${id}`,
+      keApi(data),
+    );
+    return dariApi(res.data);
   },
 
   async hapus(id) {
-    const daftar = await bacaSemua();
-    await tulisSemua(daftar.filter((a) => a.id !== id));
+    await hapusJson(`/api/customer/addresses/${id}`);
   },
 
-  async ambilIdTerpilih() {
-    try {
-      return await AsyncStorage.getItem(KUNCI_TERPILIH);
-    } catch {
-      return null;
-    }
-  },
-
-  async simpanIdTerpilih(id) {
-    if (id === null) await AsyncStorage.removeItem(KUNCI_TERPILIH);
-    else await AsyncStorage.setItem(KUNCI_TERPILIH, id);
+  async jadikanUtama(id) {
+    const res = await tambalJson<{ data: AlamatApi }>(
+      `/api/customer/addresses/${id}/default`,
+    );
+    return dariApi(res.data);
   },
 };
 
-// TODO (nanti): ganti ke repository yang memanggil API backend.
-export const alamatRepository: AlamatRepository = alamatLokal;
+export const alamatRepository: AlamatRepository = alamatApi;
