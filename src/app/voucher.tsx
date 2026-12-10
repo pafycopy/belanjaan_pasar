@@ -1,24 +1,25 @@
-import { useMemo, useState } from "react";
-import { Alert, FlatList, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useSekarang } from "@/hooks/usesekarang";
-import { colors, spacing } from "@/theme";
-import { TEKS } from "@/data/teks";
-import { KATALOG_VOUCHER, TINGKAT_MEMBER } from "@/data/voucher";
+import HeaderHijau from "@/components/ui/headerhijau";
+import ScreenState from "@/components/ui/screenstate";
+import FilterStatus from "@/components/voucher/filterstatus";
+import HeroVoucher from "@/components/voucher/herovoucher";
+import KartuVoucher from "@/components/voucher/kartuvoucher";
+import KuponSaya from "@/components/voucher/kuponsaya";
+import SyaratKetentuan from "@/components/voucher/syaratketentuan";
+import TabVoucher, { IdTabVoucher } from "@/components/voucher/tabvoucher";
 import { usePoin } from "@/context/poin";
 import { useVoucher } from "@/context/voucher";
+import { TEKS } from "@/data/teks";
+import { KATALOG_VOUCHER, TINGKAT_MEMBER } from "@/data/voucher";
+import { useSekarang } from "@/hooks/usesekarang";
+import { colors, spacing } from "@/theme";
 import { StatusMilik, Voucher, VoucherMilik } from "@/types/voucher";
 import { formatRibuan } from "@/utils/angka";
 import { statusMilik, sudahKedaluwarsa } from "@/utils/voucher";
-import HeaderHijau from "@/components/ui/headerhijau";
-import ScreenState from "@/components/ui/screenstate";
-import HeroVoucher from "@/components/voucher/herovoucher";
-import TabVoucher, { IdTabVoucher } from "@/components/voucher/tabvoucher";
-import KartuVoucher from "@/components/voucher/kartuvoucher";
-import KuponSaya from "@/components/voucher/kuponsaya";
-import FilterStatus from "@/components/voucher/filterstatus";
-import SyaratKetentuan from "@/components/voucher/syaratketentuan";
+import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
+import { popup } from "@/components/ui/popup";
+import { FlatList, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type ItemMilik = { milik: VoucherMilik; voucher: Voucher; status: StatusMilik };
 
@@ -39,27 +40,39 @@ export default function VoucherScreen() {
   const itemMilik = useMemo<ItemMilik[]>(() => {
     return milik.flatMap((m) => {
       const voucher = KATALOG_VOUCHER.find((v) => v.id === m.voucherId);
-      return voucher ? [{ milik: m, voucher, status: statusMilik(m, voucher, sekarang) }] : [];
+      return voucher
+        ? [{ milik: m, voucher, status: statusMilik(m, voucher, sekarang) }]
+        : [];
     });
   }, [milik, sekarang]);
 
   const jumlah = useMemo(() => {
-    const hitung: Record<StatusMilik, number> = { aktif: 0, terpakai: 0, kedaluwarsa: 0 };
+    const hitung: Record<StatusMilik, number> = {
+      aktif: 0,
+      terpakai: 0,
+      kedaluwarsa: 0,
+    };
     itemMilik.forEach((i) => (hitung[i.status] += 1));
     return hitung;
   }, [itemMilik]);
 
   // Voucher yang tanggal berlakunya sudah lewat hilang dari daftar tukar
-  const katalog = useMemo(() => KATALOG_VOUCHER.filter((v) => !sudahKedaluwarsa(v, sekarang)), [sekarang]);
+  const katalog = useMemo(
+    () => KATALOG_VOUCHER.filter((v) => !sudahKedaluwarsa(v, sekarang)),
+    [sekarang],
+  );
 
-  const dataMilik = useMemo(() => itemMilik.filter((i) => i.status === filter), [itemMilik, filter]);
+  const dataMilik = useMemo(
+    () => itemMilik.filter((i) => i.status === filter),
+    [itemMilik, filter],
+  );
 
   const proses = async (v: Voucher) => {
     setMenukarId(v.id);
     try {
       const hasil = await tukar(v.id);
       if (hasil === "berhasil") {
-        Alert.alert(T.berhasil.judul, T.berhasil.pesan(v.judul), [
+        popup.alert(T.berhasil.judul, T.berhasil.pesan(v.judul), [
           { text: T.berhasil.nanti, style: "cancel" },
           {
             text: T.berhasil.lihat,
@@ -71,12 +84,12 @@ export default function VoucherScreen() {
         ]);
       } else if (hasil === "poinKurang") {
         const g = T.gagal.poinKurang(formatRibuan(v.biaya - total));
-        Alert.alert(g.judul, g.pesan);
+        popup.alert(g.judul, g.pesan);
       } else if (hasil === "kedaluwarsa") {
-        Alert.alert(T.gagal.kedaluwarsa.judul, T.gagal.kedaluwarsa.pesan);
+        popup.alert(T.gagal.kedaluwarsa.judul, T.gagal.kedaluwarsa.pesan);
       }
     } catch {
-      Alert.alert(T.gagal.umum.judul, T.gagal.umum.pesan);
+      popup.alert(T.gagal.umum.judul, T.gagal.umum.pesan);
     } finally {
       setMenukarId(null);
     }
@@ -85,23 +98,28 @@ export default function VoucherScreen() {
   const konfirmasi = (v: Voucher) => {
     if (total < v.biaya) {
       const g = T.gagal.poinKurang(formatRibuan(v.biaya - total));
-      Alert.alert(g.judul, g.pesan);
+      popup.alert(g.judul, g.pesan);
       return;
     }
-    Alert.alert(T.konfirmasi.judul, T.konfirmasi.pesan(v.judul, formatRibuan(v.biaya)), [
-      { text: T.konfirmasi.batal, style: "cancel" },
-      { text: T.konfirmasi.ya, onPress: () => void proses(v) },
-    ]);
+    popup.alert(
+      T.konfirmasi.judul,
+      T.konfirmasi.pesan(v.judul, formatRibuan(v.biaya)),
+      [
+        { text: T.konfirmasi.batal, style: "cancel" },
+        { text: T.konfirmasi.ya, onPress: () => void proses(v) },
+      ],
+    );
   };
 
   // TODO: ganti ke penerapan voucher di checkout setelah fitur pesanan ada
   const pakai = () =>
-    Alert.alert(T.milik.caraPakai.judul, T.milik.caraPakai.pesan, [
+    popup.alert(T.milik.caraPakai.judul, T.milik.caraPakai.pesan, [
       { text: T.milik.caraPakai.tutup, style: "cancel" },
       { text: T.milik.caraPakai.belanja, onPress: () => router.navigate("/") },
     ]);
 
-  const segera = () => Alert.alert(TEKS.poin.segera.judul, TEKS.poin.segera.pesan);
+  const segera = () =>
+    popup.alert(TEKS.poin.segera.judul, TEKS.poin.segera.pesan);
 
   const kepala = (
     <View style={styles.kepala}>
@@ -112,7 +130,9 @@ export default function VoucherScreen() {
         onPressKlaim={() => router.navigate("/poin")}
       />
       <TabVoucher aktif={tab} jumlahMilik={jumlah.aktif} onChange={setTab} />
-      {tab === "saya" ? <FilterStatus aktif={filter} jumlah={jumlah} onChange={setFilter} /> : null}
+      {tab === "saya" ? (
+        <FilterStatus aktif={filter} jumlah={jumlah} onChange={setFilter} />
+      ) : null}
     </View>
   );
 
@@ -156,7 +176,11 @@ export default function VoucherScreen() {
           )}
           ListHeaderComponent={kepala}
           ListEmptyComponent={
-            <ScreenState message={milik.length === 0 ? T.milik.kosong : T.milik.kosongFilter} />
+            <ScreenState
+              message={
+                milik.length === 0 ? T.milik.kosong : T.milik.kosongFilter
+              }
+            />
           }
           ListFooterComponent={<SyaratKetentuan />}
           ItemSeparatorComponent={pemisah}

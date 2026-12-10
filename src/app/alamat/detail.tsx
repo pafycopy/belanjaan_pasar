@@ -1,37 +1,3 @@
-import { useEffect, useState } from "react";
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-} from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { colors, spacing } from "@/theme";
-import { Alamat, useAlamat } from "@/context/alamat";
-import { useForm } from "@/hooks/useform";
-import { parseKoordinat } from "@/services/lokasi";
-import {
-  ATURAN_FORM,
-  ATURAN_KATEGORI_KUSTOM,
-  FIELD_ALAMAT,
-  KunciForm,
-} from "@/data/formalamat";
-import { KATEGORI_ALAMAT, KATEGORI_LAINNYA } from "@/data/kategorialamat";
-import { TEKS } from "@/data/teks";
-import {
-  kategoriIdAwal,
-  keAlamatInput,
-  nilaiAwalForm,
-  ringkasanWilayah,
-} from "@/utils/alamat";
-import { ApiError } from "@/services/api";
-import { cekField } from "@/utils/validasi";
-import { cekLokasi, HasilCekLokasi } from "@/services/lokasiservice";
-import { useProfil } from "@/context/profil";
-import { useSesi } from "@/context/sesi";
-import { keBeranda } from "@/utils/navigasi";
-import { formatKm } from "@/utils/jarak";
 import ConfirmDialog from "@/components/alamat/confirmdialog";
 import PatokanCard from "@/components/alamat/patokancard";
 import PetaMini from "@/components/alamat/petamini";
@@ -43,6 +9,40 @@ import FormField from "@/components/ui/formfield";
 import PickerRow from "@/components/ui/pickerrow";
 import ScreenState from "@/components/ui/screenstate";
 import TextField from "@/components/ui/textfield";
+import { Alamat, useAlamat } from "@/context/alamat";
+import { useProfil } from "@/context/profil";
+import { useSesi } from "@/context/sesi";
+import {
+  ATURAN_FORM,
+  ATURAN_KATEGORI_KUSTOM,
+  FIELD_ALAMAT,
+  KunciForm,
+} from "@/data/formalamat";
+import { KATEGORI_ALAMAT, KATEGORI_LAINNYA } from "@/data/kategorialamat";
+import { TEKS } from "@/data/teks";
+import { useForm } from "@/hooks/useform";
+import { ApiError } from "@/services/api";
+import { parseKoordinat } from "@/services/lokasi";
+import { cekLokasi, HasilCekLokasi } from "@/services/lokasiservice";
+import { colors, spacing } from "@/theme";
+import {
+  kategoriIdAwal,
+  keAlamatInput,
+  nilaiAwalForm,
+  ringkasanWilayah,
+} from "@/utils/alamat";
+import { formatKm } from "@/utils/jarak";
+import { keBeranda } from "@/utils/navigasi";
+import { cekField } from "@/utils/validasi";
+import { popup } from "@/components/ui/popup";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet
+} from "react-native";
 
 type Params = {
   id?: string;
@@ -158,14 +158,14 @@ function Form({
       try {
         cek = await cekLokasi({ latitude, longitude });
       } catch {
-        Alert.alert(
+        popup.alert(
           "Gagal memeriksa lokasi",
           "Periksa koneksi internet lalu coba lagi.",
         );
         return;
       }
       if (!cek.dalamJangkauan) {
-        Alert.alert(
+        popup.alert(
           "Lokasi Anda berada di luar jangkauan kami",
           `Layanan kami hanya sampai ${formatKm(cek.batasKm)} km jarak tempuh dari pasar. Pindahkan titik ke lokasi yang lebih dekat.`,
         );
@@ -209,9 +209,9 @@ function Form({
         error instanceof ApiError &&
         (error.status === 404 || error.status === 422)
       ) {
-        Alert.alert(TEKS.peringatan.gagalSimpan.judul, error.message);
+        popup.alert(TEKS.peringatan.gagalSimpan.judul, error.message);
       } else {
-        Alert.alert(
+        popup.alert(
           TEKS.peringatan.gagalSimpan.judul,
           TEKS.peringatan.gagalSimpan.pesan,
         );

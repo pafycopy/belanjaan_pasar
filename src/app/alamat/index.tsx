@@ -1,15 +1,22 @@
-import { useState } from "react";
-import { View, Text, ScrollView, StyleSheet, ActivityIndicator, Alert } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useAlamat } from "@/context/alamat";
-import { koordinatDariTeks } from "@/services/lokasi";
-import { TEKS } from "@/data/teks";
-import { colors, spacing } from "@/theme";
 import AlamatItem from "@/components/alamat/alamatitem";
 import Button from "@/components/ui/button";
-import SearchField from "@/components/ui/searchfield";
 import FooterBar from "@/components/ui/footerbar";
+import SearchField from "@/components/ui/searchfield";
+import { useAlamat } from "@/context/alamat";
+import { TEKS } from "@/data/teks";
+import { koordinatDariTeks } from "@/services/lokasi";
+import { colors, spacing } from "@/theme";
+import { Ionicons } from "@expo/vector-icons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { popup } from "@/components/ui/popup";
+import { useState } from "react";
+import {
+    ActivityIndicator,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View
+} from "react-native";
 
 export default function PilihLokasi() {
   const router = useRouter();
@@ -20,7 +27,8 @@ export default function PilihLokasi() {
 
   const keTambah = () => router.push("/alamat/pinpoint");
   // Buka peta di posisi pengguna (izin GPS diminta di layar peta)
-  const keGps = () => router.push({ pathname: "/alamat/pinpoint", params: { gps: "1" } });
+  const keGps = () =>
+    router.push({ pathname: "/alamat/pinpoint", params: { gps: "1" } });
   // Ketuk kartu: langsung ke formulir ubah (titik lokasi diubah lewat kotak peta di dalamnya)
   const keUbah = (a: { id: string; latitude: number; longitude: number }) =>
     router.push({
@@ -35,9 +43,9 @@ export default function PilihLokasi() {
     const c = await koordinatDariTeks(q);
     setMencari(false);
     if (!c) {
-      Alert.alert(
+      popup.alert(
         TEKS.peringatan.lokasiTidakDitemukan.judul,
-        TEKS.peringatan.lokasiTidakDitemukan.pesan
+        TEKS.peringatan.lokasiTidakDitemukan.pesan,
       );
       return;
     }
@@ -79,12 +87,16 @@ export default function PilihLokasi() {
           <View style={styles.cardHeader}>
             <View style={styles.cardTitleRow}>
               <Ionicons name="bookmark-outline" size={16} color={colors.text} />
-              <Text style={styles.cardTitle}>{TEKS.daftar.judulTersimpan(daftar.length)}</Text>
+              <Text style={styles.cardTitle}>
+                {TEKS.daftar.judulTersimpan(daftar.length)}
+              </Text>
             </View>
           </View>
 
           {memuat ? <ActivityIndicator color={colors.primary} /> : null}
-          {!memuat && daftar.length === 0 ? <Text style={styles.empty}>{TEKS.daftar.kosong}</Text> : null}
+          {!memuat && daftar.length === 0 ? (
+            <Text style={styles.empty}>{TEKS.daftar.kosong}</Text>
+          ) : null}
 
           {daftar.map((a) => (
             <AlamatItem
@@ -101,7 +113,7 @@ export default function PilihLokasi() {
         </View>
       </ScrollView>
 
-      <FooterBar bordered={false} background={colors.surface} >
+      <FooterBar bordered={false} background={colors.surface}>
         <Button label={TEKS.daftar.tambahBaru} icon="add" onPress={keTambah} />
       </FooterBar>
     </View>
@@ -113,9 +125,23 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
   row: { flexDirection: "row", gap: 10 },
   flex: { flex: 1 },
-  card: { backgroundColor: colors.accentSoft, borderRadius: 14, padding: spacing.md, gap: 10 },
-  cardHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  card: {
+    backgroundColor: colors.accentSoft,
+    borderRadius: 14,
+    padding: spacing.md,
+    gap: 10,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
   cardTitleRow: { flexDirection: "row", alignItems: "center", gap: 6, flex: 1 },
   cardTitle: { fontSize: 12, fontWeight: "700", color: colors.text },
-  empty: { fontSize: 12, color: colors.muted, textAlign: "center", paddingVertical: spacing.sm },
+  empty: {
+    fontSize: 12,
+    color: colors.muted,
+    textAlign: "center",
+    paddingVertical: spacing.sm,
+  },
 });

@@ -1,16 +1,17 @@
-import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import FieldProfil from "@/components/akun/fieldprofil";
+import FotoProfil from "@/components/akun/fotoprofil";
+import Button from "@/components/ui/button";
+import FooterBar from "@/components/ui/footerbar";
+import HeaderHijau from "@/components/ui/headerhijau";
+import { useProfil } from "@/context/profil";
+import { TEKS } from "@/data/teks";
+import { simpanFotoProfil } from "@/services/profilfotoservice";
+import { colors, radius, spacing } from "@/theme";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import HeaderHijau from "@/components/ui/headerhijau";
-import FooterBar from "@/components/ui/footerbar";
-import Button from "@/components/ui/button";
-import FotoProfil from "@/components/akun/fotoprofil";
-import FieldProfil from "@/components/akun/fieldprofil";
-import { useProfil } from "@/context/profil";
-import { simpanFotoProfil } from "@/services/profilfotoservice";
-import { TEKS } from "@/data/teks";
-import { colors, radius, spacing } from "@/theme";
+import { useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { popup } from "@/components/ui/popup";
 
 const T = TEKS.akun.edit;
 
@@ -25,7 +26,7 @@ export default function EditProfilScreen() {
   const pilihFoto = async () => {
     const izin = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!izin.granted) {
-      Alert.alert(T.izinFoto.judul, T.izinFoto.pesan);
+      popup.alert(T.izinFoto.judul, T.izinFoto.pesan);
       return;
     }
 
@@ -41,7 +42,7 @@ export default function EditProfilScreen() {
         const uriPermanen = await simpanFotoProfil(hasil.assets[0].uri);
         setFotoUri(uriPermanen);
       } catch {
-        Alert.alert(T.gagalFoto.judul, T.gagalFoto.pesan);
+        popup.alert(T.gagalFoto.judul, T.gagalFoto.pesan);
       }
     }
   };
@@ -52,23 +53,23 @@ export default function EditProfilScreen() {
     const digitTelepon = nomorBersih.replace(/\D/g, "");
 
     if (!namaBersih) {
-      Alert.alert(T.validasi.judul, T.validasi.nama);
+      popup.alert(T.validasi.judul, T.validasi.nama);
       return;
     }
 
     if (digitTelepon.length < 9 || digitTelepon.length > 15) {
-      Alert.alert(T.validasi.judul, T.validasi.telepon);
+      popup.alert(T.validasi.judul, T.validasi.telepon);
       return;
     }
 
     setMenyimpan(true);
     try {
       await simpan({ nama: namaBersih, telepon: nomorBersih, fotoUri });
-      Alert.alert(T.berhasil.judul, T.berhasil.pesan, [
+      popup.alert(T.berhasil.judul, T.berhasil.pesan, [
         { text: TEKS.selesai, onPress: () => router.back() },
       ]);
     } catch {
-      Alert.alert(T.gagal.judul, T.gagal.pesan);
+      popup.alert(T.gagal.judul, T.gagal.pesan);
     } finally {
       setMenyimpan(false);
     }
@@ -83,10 +84,22 @@ export default function EditProfilScreen() {
         contentContainerStyle={styles.content}
       >
         <View style={styles.fotoCard}>
-          <FotoProfil fotoUri={fotoUri} size={104} editable onPress={pilihFoto} />
+          <FotoProfil
+            fotoUri={fotoUri}
+            size={104}
+            editable
+            onPress={pilihFoto}
+          />
           <Text style={styles.namaFoto}>{T.foto}</Text>
           <Text style={styles.petunjukFoto}>{T.petunjukFoto}</Text>
-          <Button style={styles.tombolFoto} label={T.tombolFoto} icon="camera-outline" variant="light" size="sm" onPress={pilihFoto} />
+          <Button
+            style={styles.tombolFoto}
+            label={T.tombolFoto}
+            icon="camera-outline"
+            variant="light"
+            size="sm"
+            onPress={pilihFoto}
+          />
         </View>
 
         <View style={styles.formCard}>
@@ -110,9 +123,9 @@ export default function EditProfilScreen() {
             keyboardType="phone-pad"
             maxLength={18}
           />
-          <View style={styles.info}>
+          {/* <View style={styles.info}>
             <Text style={styles.infoText}>{T.catatanTelepon}</Text>
-          </View>
+          </View> */}
         </View>
       </ScrollView>
 
@@ -139,13 +152,36 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     gap: spacing.sm,
   },
-  namaFoto: { fontSize: 15, fontWeight: "800", color: colors.text, marginTop: spacing.xs },
-  petunjukFoto: { fontSize: 12, color: colors.muted, textAlign: "center", marginBottom: spacing.sm, },
-  tombolFoto: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md },
-  formCard: { backgroundColor: colors.white, borderRadius: radius.card, padding: spacing.lg, gap: spacing.lg },
+  namaFoto: {
+    fontSize: 15,
+    fontWeight: "800",
+    color: colors.text,
+    marginTop: spacing.xs,
+  },
+  petunjukFoto: {
+    fontSize: 12,
+    color: colors.muted,
+    textAlign: "center",
+    marginBottom: spacing.sm,
+  },
+  tombolFoto: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+  },
+  formCard: {
+    backgroundColor: colors.white,
+    borderRadius: radius.card,
+    padding: spacing.lg,
+    gap: spacing.lg,
+  },
   heading: { gap: 4, marginBottom: spacing.xs },
   headingTitle: { fontSize: 16, fontWeight: "800", color: colors.text },
   headingDesc: { fontSize: 12, color: colors.muted, lineHeight: 18 },
-  info: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: spacing.md },
+  info: {
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.md,
+    padding: spacing.md,
+  },
   infoText: { fontSize: 11, color: colors.dark, lineHeight: 17 },
 });

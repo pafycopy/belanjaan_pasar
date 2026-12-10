@@ -1,4 +1,5 @@
 import { Stack } from "expo-router";
+import { PopupHost } from "@/components/ui/popup";
 import { AlamatProvider } from "@/context/alamat";
 import { FavoritProvider } from "@/context/favorit";
 import { KeranjangProvider } from "@/context/keranjang";
@@ -10,6 +11,7 @@ import { ProfilProvider } from "@/context/profil";
 import { VoucherProvider } from "@/context/voucher";
 import { KatalogProvider } from "@/context/katalog";
 import { SesiProvider } from "@/context/sesi";
+import SplashAnimasi from "@/components/splashanimasi";
 
 export default function RootLayout() {
   return (
@@ -25,6 +27,8 @@ export default function RootLayout() {
                       <PenilaianProvider>
                         <NgebelanjainProvider>
                           <Stack screenOptions={{ headerShown: false }} />
+                          <SplashAnimasi />
+                          <PopupHost />
                         </NgebelanjainProvider>
                       </PenilaianProvider>
                     </PesananProvider>

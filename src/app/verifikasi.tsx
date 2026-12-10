@@ -1,25 +1,25 @@
-import {
-  DETIK_KIRIM_ULANG,
-  otpService,
-  PANJANG_OTP,
-} from "@/services/otpservice";
 import { useSesi } from "@/context/sesi";
 import { ApiError } from "@/services/api";
 import { lokasiAwalStore } from "@/services/lokasiawalstore";
+import {
+    DETIK_KIRIM_ULANG,
+    otpService,
+    PANJANG_OTP,
+} from "@/services/otpservice";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
+import { popup } from "@/components/ui/popup";
 import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
+    ActivityIndicator,
+    KeyboardAvoidingView,
+    Platform,
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -86,7 +86,7 @@ export default function VerifikasiScreen() {
         });
       }
     } catch (error) {
-      Alert.alert(
+      popup.alert(
         "Gagal",
         error instanceof ApiError
           ? error.message
@@ -117,7 +117,7 @@ export default function VerifikasiScreen() {
       setSisa(DETIK_KIRIM_ULANG);
       inputRef.current?.focus();
     } catch (error) {
-      Alert.alert(
+      popup.alert(
         "Gagal",
         error instanceof ApiError
           ? error.message

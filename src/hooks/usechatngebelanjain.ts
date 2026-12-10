@@ -1,7 +1,8 @@
-import { Alert, Linking } from "react-native";
 import { NOMOR_WA_NGEBELANJAIN } from "@/data/ngebelanjain";
 import { TEKS_NGEBELANJAIN } from "@/data/teksngebelanjain";
 import { PesananNgebelanjain } from "@/types/ngebelanjain";
+import { Linking } from "react-native";
+import { popup } from "@/components/ui/popup";
 
 const T = TEKS_NGEBELANJAIN;
 
@@ -9,15 +10,15 @@ const T = TEKS_NGEBELANJAIN;
 export function useChatNgebelanjain() {
   return async (p: PesananNgebelanjain) => {
     if (!NOMOR_WA_NGEBELANJAIN) {
-      Alert.alert(T.waBelumDiatur.judul, T.waBelumDiatur.pesan);
+      popup.alert(T.waBelumDiatur.judul, T.waBelumDiatur.pesan);
       return;
     }
     try {
       await Linking.openURL(
-        `https://wa.me/${NOMOR_WA_NGEBELANJAIN}?text=${encodeURIComponent(T.chatWaPesan(p.nomor))}`
+        `https://wa.me/${NOMOR_WA_NGEBELANJAIN}?text=${encodeURIComponent(T.chatWaPesan(p.nomor))}`,
       );
     } catch {
-      Alert.alert(T.waGagal.judul, T.waGagal.pesan);
+      popup.alert(T.waGagal.judul, T.waGagal.pesan);
     }
   };
 }

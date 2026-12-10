@@ -1,19 +1,18 @@
-import { useMemo, useState } from "react";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
 import HeaderAddress from "@/components/beranda/headeraddress";
-import { useAlamat } from "@/context/alamat";
-import { JUMLAH_NOTIFIKASI_BARU } from "@/data/notifikasi";
-import SearchField from "@/components/ui/searchfield";
-import ScreenState from "@/components/ui/screenstate";
+import KartuNgebelanjainSelesai from "@/components/pesanan/kartungebelanjainselesai";
 import KartuPesanan from "@/components/pesanan/kartupesanan";
 import KeadaanPesananKosong from "@/components/pesanan/keadaanpesanankosong";
-import KartuNgebelanjainSelesai from "@/components/pesanan/kartungebelanjainselesai";
 import SegmenStatus from "@/components/pesanan/segmenstatus";
-import PilihBulanSheet, { OpsiBulan } from "@/components/riwayat/pilihbulansheet";
+import PilihBulanSheet, {
+    OpsiBulan,
+} from "@/components/riwayat/pilihbulansheet";
+import ScreenState from "@/components/ui/screenstate";
+import SearchField from "@/components/ui/searchfield";
+import { useAlamat } from "@/context/alamat";
 import { useKeranjang } from "@/context/keranjang";
-import { usePesanan } from "@/context/pesanan";
 import { useNgebelanjain } from "@/context/ngebelanjain";
+import { usePesanan } from "@/context/pesanan";
+import { JUMLAH_NOTIFIKASI_BARU } from "@/data/notifikasi";
 import { TAB_PESANAN } from "@/data/pesanan";
 import { TEKS } from "@/data/teks";
 import { usePesanUlang } from "@/hooks/usepesanulang";
@@ -22,6 +21,10 @@ import { Pesanan, StatusPesanan } from "@/types/pesanan";
 import { saringPesanan } from "@/utils/pesanan";
 import { daftarBulan } from "@/utils/riwayat";
 import { kunciBulanWib, labelBulanTahun } from "@/utils/waktu";
+import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
+import { popup } from "@/components/ui/popup";
+import { ScrollView, StyleSheet, View } from "react-native";
 
 const T = TEKS.pesanan;
 const TR = TEKS.riwayat;
@@ -37,7 +40,8 @@ export default function PesananScreen() {
 
   const { jumlahBaris } = useKeranjang();
   const { pesanan, memuat, majukan } = usePesanan();
-  const { pesanan: daftarNgebelanjain, memuat: ngebelanjainMemuat } = useNgebelanjain();
+  const { pesanan: daftarNgebelanjain, memuat: ngebelanjainMemuat } =
+    useNgebelanjain();
   const pesanUlang = usePesanUlang();
 
   const [tab, setTab] = useState<StatusPesanan>("disiapkan");
@@ -51,7 +55,7 @@ export default function PesananScreen() {
 
   const daftar = useMemo(
     () => saringPesanan(pesanan, tab, kata, bulan),
-    [pesanan, tab, kata, bulan]
+    [pesanan, tab, kata, bulan],
   );
 
   const daftarNgebelanjainSelesai = useMemo(() => {
@@ -62,35 +66,59 @@ export default function PesananScreen() {
       const waktu = p.dibayarPada ?? p.dibuatPada;
       if (bulan !== null && kunciBulanWib(waktu) !== bulan) return false;
       if (!q) return true;
-      return p.nomor.toLowerCase().includes(q) || p.daftar.toLowerCase().includes(q);
+      return (
+        p.nomor.toLowerCase().includes(q) || p.daftar.toLowerCase().includes(q)
+      );
     });
   }, [daftarNgebelanjain, tab, kata, bulan]);
 
-  const daftarSelesaiGabungan = useMemo(() => [
-    ...daftar.map((p) => ({ jenis: "pesanan" as const, waktu: p.diterimaPada ?? p.dibayarPada, data: p })),
-    ...daftarNgebelanjainSelesai.map((p) => ({ jenis: "ngebelanjain" as const, waktu: p.dibayarPada ?? p.dibuatPada, data: p })),
-  ].sort((a, b) => b.waktu - a.waktu), [daftar, daftarNgebelanjainSelesai]);
+  const daftarSelesaiGabungan = useMemo(
+    () =>
+      [
+        ...daftar.map((p) => ({
+          jenis: "pesanan" as const,
+          waktu: p.diterimaPada ?? p.dibayarPada,
+          data: p,
+        })),
+        ...daftarNgebelanjainSelesai.map((p) => ({
+          jenis: "ngebelanjain" as const,
+          waktu: p.dibayarPada ?? p.dibuatPada,
+          data: p,
+        })),
+      ].sort((a, b) => b.waktu - a.waktu),
+    [daftar, daftarNgebelanjainSelesai],
+  );
 
   const opsiBulan = useMemo<OpsiBulan[]>(
     () => [
       { kunci: null, label: TR.semuaWaktu },
-      ...[...new Set([
-        ...daftarBulan(pesanan),
-        ...daftarNgebelanjain.filter((p) => p.status === "selesai").map((p) => kunciBulanWib(p.dibayarPada ?? p.dibuatPada)),
-      ])].sort().reverse().map((k) => ({ kunci: k, label: labelBulanTahun(k) })),
+      ...[
+        ...new Set([
+          ...daftarBulan(pesanan),
+          ...daftarNgebelanjain
+            .filter((p) => p.status === "selesai")
+            .map((p) => kunciBulanWib(p.dibayarPada ?? p.dibuatPada)),
+        ]),
+      ]
+        .sort()
+        .reverse()
+        .map((k) => ({ kunci: k, label: labelBulanTahun(k) })),
     ],
-    [pesanan, daftarNgebelanjain]
+    [pesanan, daftarNgebelanjain],
   );
 
   const sekarang = Date.now();
 
   const keDetail = (p: Pesanan) =>
-    router.push({ pathname: "/pesanan/[invoice]", params: { invoice: p.invoice } });
+    router.push({
+      pathname: "/pesanan/[invoice]",
+      params: { invoice: p.invoice },
+    });
 
   const keDetailNgebelanjain = (nomor: string) =>
     router.push({ pathname: "/ngebelanjain/[nomor]", params: { nomor } });
 
-  const segera = (pesan: string) => Alert.alert(T.segera.judul, pesan);
+  const segera = (pesan: string) => popup.alert(T.segera.judul, pesan);
 
   return (
     <View style={styles.screen}>
@@ -109,7 +137,11 @@ export default function PesananScreen() {
         contentContainerStyle={styles.content}
       >
         <View style={styles.atas}>
-          <SegmenStatus items={TAB_PESANAN} selectedId={tab} onSelect={setTab} />
+          <SegmenStatus
+            items={TAB_PESANAN}
+            selectedId={tab}
+            onSelect={setTab}
+          />
           {bisaCari ? (
             <SearchField
               value={cari}
@@ -129,38 +161,64 @@ export default function PesananScreen() {
 
         {memuat || (bisaCari && ngebelanjainMemuat) ? (
           <ScreenState loading />
-        ) : bisaCari ? daftarSelesaiGabungan.length > 0 ? (
-          <View style={styles.daftar}>
-            {daftarSelesaiGabungan.map((item) => item.jenis === "pesanan" ? (
-              <KartuPesanan
-                key={item.data.invoice}
-                pesanan={item.data}
-                sekarang={sekarang}
-                onDetail={() => keDetail(item.data)}
-                onChat={() => segera(T.segera.chat)}
-                onNilai={() => router.push({ pathname: "/penilaian/[id]", params: { id: item.data.invoice, jenis: "produk" } })}
-                onLihatFoto={() => segera(T.segera.foto)}
-                onPesanUlang={() => void pesanUlang(item.data)}
-                onMajukan={__DEV__ ? () => void majukan(item.data.invoice) : undefined}
+        ) : bisaCari ? (
+          daftarSelesaiGabungan.length > 0 ? (
+            <View style={styles.daftar}>
+              {daftarSelesaiGabungan.map((item) =>
+                item.jenis === "pesanan" ? (
+                  <KartuPesanan
+                    key={item.data.invoice}
+                    pesanan={item.data}
+                    sekarang={sekarang}
+                    onDetail={() => keDetail(item.data)}
+                    onChat={() => segera(T.segera.chat)}
+                    onNilai={() =>
+                      router.push({
+                        pathname: "/penilaian/[id]",
+                        params: { id: item.data.invoice, jenis: "produk" },
+                      })
+                    }
+                    onLihatFoto={() => segera(T.segera.foto)}
+                    onPesanUlang={() => void pesanUlang(item.data)}
+                    onMajukan={
+                      __DEV__
+                        ? () => void majukan(item.data.invoice)
+                        : undefined
+                    }
+                  />
+                ) : (
+                  <KartuNgebelanjainSelesai
+                    key={item.data.nomor}
+                    pesanan={item.data}
+                    onDetail={() => keDetailNgebelanjain(item.data.nomor)}
+                    onNilai={() =>
+                      router.push({
+                        pathname: "/penilaian/[id]",
+                        params: { id: item.data.nomor, jenis: "ngebelanjain" },
+                      })
+                    }
+                    onPesanUlang={() =>
+                      router.push({
+                        pathname: "/ngebelanjain/daftar",
+                        params: { isiUlang: item.data.daftar },
+                      })
+                    }
+                  />
+                ),
+              )}
+            </View>
+          ) : kata.trim() || bulan ? (
+            <View style={styles.kosong}>
+              <ScreenState message={T.kosong.cari} />
+            </View>
+          ) : (
+            <View style={styles.kosong}>
+              <KeadaanPesananKosong
+                status="selesai"
+                onLihatProduk={() => router.push("/produk")}
               />
-            ) : (
-              <KartuNgebelanjainSelesai
-                key={item.data.nomor}
-                pesanan={item.data}
-                onDetail={() => keDetailNgebelanjain(item.data.nomor)}
-                onNilai={() => router.push({ pathname: "/penilaian/[id]", params: { id: item.data.nomor, jenis: "ngebelanjain" } })}
-                onPesanUlang={() => router.push({ pathname: "/ngebelanjain/daftar", params: { isiUlang: item.data.daftar } })}
-              />
-            ))}
-          </View>
-        ) : kata.trim() || bulan ? (
-          <View style={styles.kosong}>
-            <ScreenState message={T.kosong.cari} />
-          </View>
-        ) : (
-          <View style={styles.kosong}>
-            <KeadaanPesananKosong status="selesai" onLihatProduk={() => router.push("/produk")} />
-          </View>
+            </View>
+          )
         ) : daftar.length > 0 ? (
           <View style={styles.daftar}>
             {daftar.map((p) => (
@@ -179,7 +237,10 @@ export default function PesananScreen() {
           </View>
         ) : (
           <View style={styles.kosong}>
-            <KeadaanPesananKosong status={tab} onLihatProduk={() => router.push("/produk")} />
+            <KeadaanPesananKosong
+              status={tab}
+              onLihatProduk={() => router.push("/produk")}
+            />
           </View>
         )}
       </ScrollView>
@@ -204,5 +265,5 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xl },
   atas: { paddingHorizontal: 14, paddingTop: spacing.md, gap: spacing.md },
   daftar: { paddingHorizontal: 14, paddingTop: spacing.md, gap: spacing.md },
-  kosong: { minHeight: 240},
+  kosong: { minHeight: 240 },
 });

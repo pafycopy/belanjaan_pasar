@@ -1,8 +1,8 @@
-import { Alert } from "react-native";
-import { useRouter } from "expo-router";
 import { useKeranjang } from "@/context/keranjang";
 import { TEKS } from "@/data/teks";
 import { Produk } from "@/types/produk";
+import { useRouter } from "expo-router";
+import { popup } from "@/components/ui/popup";
 
 const T = TEKS.produk.keranjang;
 
@@ -20,12 +20,12 @@ export function useTambahCepat() {
         jumlah: 1,
         hargaSatuan: produk.harga,
       });
-      Alert.alert(T.berhasil.judul, T.berhasil.pesan(produk.nama, 1), [
+      popup.alert(T.berhasil.judul, T.berhasil.pesan(produk.nama, 1), [
         { text: T.berhasil.lanjut, style: "cancel" },
         { text: T.berhasil.lihat, onPress: () => router.push("/keranjang") },
       ]);
     } catch {
-      Alert.alert(T.gagal.judul, T.gagal.pesan);
+      popup.alert(T.gagal.judul, T.gagal.pesan);
     }
   };
 }

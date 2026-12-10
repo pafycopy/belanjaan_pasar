@@ -1,16 +1,17 @@
-import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
-import { colors, spacing } from "@/theme";
-import { TEKS } from "@/data/teks";
-import { HARI_SIKLUS } from "@/data/poin";
-import { usePoin } from "@/context/poin";
-import { useSekarang } from "@/hooks/usesekarang";
-import { ringkasKlaim } from "@/utils/poin";
-import HeaderHijau from "@/components/ui/headerhijau";
-import ScreenState from "@/components/ui/screenstate";
 import KartuPoin from "@/components/poin/kartupoin";
 import KlaimHarian from "@/components/poin/klaimharian";
+import HeaderHijau from "@/components/ui/headerhijau";
+import ScreenState from "@/components/ui/screenstate";
+import { usePoin } from "@/context/poin";
+import { HARI_SIKLUS } from "@/data/poin";
+import { TEKS } from "@/data/teks";
+import { useSekarang } from "@/hooks/usesekarang";
+import { colors, spacing } from "@/theme";
+import { ringkasKlaim } from "@/utils/poin";
+import { useRouter } from "expo-router";
+import { useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { popup } from "@/components/ui/popup";
 
 export default function PoinScreen() {
   const router = useRouter();
@@ -20,7 +21,8 @@ export default function PoinScreen() {
 
   const ringkasan = ringkasKlaim(status, sekarang);
 
-  const segera = () => Alert.alert(TEKS.poin.segera.judul, TEKS.poin.segera.pesan);
+  const segera = () =>
+    popup.alert(TEKS.poin.segera.judul, TEKS.poin.segera.pesan);
 
   const onKlaim = async () => {
     if (mengklaim) return;
@@ -29,14 +31,14 @@ export default function PoinScreen() {
       const hasil = await klaim();
       if (!hasil) return;
       const selesai = hasil.hari === HARI_SIKLUS;
-      Alert.alert(
+      popup.alert(
         TEKS.poin.klaim.berhasil.judul,
         selesai
           ? `${TEKS.poin.klaim.berhasil.pesan(hasil.poin)}\n${TEKS.poin.klaim.berhasil.siklusSelesai}`
-          : TEKS.poin.klaim.berhasil.pesan(hasil.poin)
+          : TEKS.poin.klaim.berhasil.pesan(hasil.poin),
       );
     } catch {
-      Alert.alert(TEKS.poin.klaim.gagal.judul, TEKS.poin.klaim.gagal.pesan);
+      popup.alert(TEKS.poin.klaim.gagal.judul, TEKS.poin.klaim.gagal.pesan);
     } finally {
       setMengklaim(false);
     }
@@ -50,8 +52,16 @@ export default function PoinScreen() {
         <ScreenState loading />
       ) : (
         <ScrollView contentContainerStyle={styles.isi}>
-          <KartuPoin total={total} onPressTukar={() => router.navigate("/voucher")} onPressRiwayat={segera} />
-          <KlaimHarian ringkasan={ringkasan} mengklaim={mengklaim} onKlaim={onKlaim} />
+          <KartuPoin
+            total={total}
+            onPressTukar={() => router.navigate("/voucher")}
+            onPressRiwayat={segera}
+          />
+          <KlaimHarian
+            ringkasan={ringkasan}
+            mengklaim={mengklaim}
+            onKlaim={onKlaim}
+          />
         </ScrollView>
       )}
     </View>

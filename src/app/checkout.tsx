@@ -1,36 +1,43 @@
-import { useMemo, useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import HeaderHijau from "@/components/ui/headerhijau";
-import FooterBar from "@/components/ui/footerbar";
-import ScreenState from "@/components/ui/screenstate";
-import MetodePembayaranList from "@/components/keranjang/metodepembayaran";
-import RincianPembayaran from "@/components/keranjang/rincianpembayaran";
-import KapasitasBerat from "@/components/keranjang/kapasitasberat";
-import AlamatPengantaran from "@/components/keranjang/alamatpengantaran";
-import OpsiPengiriman from "@/components/keranjang/pengiriman";
 import ProdukCheckout from "@/components/checkout/produkcheckout";
-import RingkasanPembayaran from "@/components/keranjang/ringkasanpembayaran";
-import { useAlamat } from "@/context/alamat";
+import AlamatPengantaran from "@/components/keranjang/alamatpengantaran";
+import KapasitasBerat from "@/components/keranjang/kapasitasberat";
+import MetodePembayaranList from "@/components/keranjang/metodepembayaran";
+import OpsiPengiriman from "@/components/keranjang/pengiriman";
 import PeringatanJangkauan from "@/components/keranjang/peringatanjangkauan";
-import { dalamJangkauan, jarakKePasar } from "@/utils/jarak";
-import { useKeranjang } from "@/context/keranjang";
+import RincianPembayaran from "@/components/keranjang/rincianpembayaran";
+import RingkasanPembayaran from "@/components/keranjang/ringkasanpembayaran";
+import FooterBar from "@/components/ui/footerbar";
+import HeaderHijau from "@/components/ui/headerhijau";
+import ScreenState from "@/components/ui/screenstate";
+import { useAlamat } from "@/context/alamat";
 import { useKatalog } from "@/context/katalog";
+import { useKeranjang } from "@/context/keranjang";
 import {
-  IdMetode,
-  METODE_BAWAAN,
-  METODE_PEMBAYARAN,
-  PENGIRIMAN_BAWAAN,
-  KAPASITAS_KERANJANG_KG,
+    IdMetode,
+    KAPASITAS_KERANJANG_KG,
+    METODE_BAWAAN,
+    METODE_PEMBAYARAN,
+    PENGIRIMAN_BAWAAN,
 } from "@/data/keranjang";
 import { TEKS } from "@/data/teks";
 import { pembayaranRepository } from "@/services/pembayaranrepository";
 import { transaksiRepository } from "@/services/transaksirepository";
 import { colors, spacing } from "@/theme";
 import { formatAlamatLengkap } from "@/utils/alamat";
-import { barisDenganProduk, cariTarifOngkir, hitungBeratGram, hitungSubtotal, hitungTagihan } from "@/utils/keranjang";
+import { dalamJangkauan, jarakKePasar } from "@/utils/jarak";
+import {
+    barisDenganProduk,
+    cariTarifOngkir,
+    hitungBeratGram,
+    hitungSubtotal,
+    hitungTagihan,
+} from "@/utils/keranjang";
 import { buatTagihanTransfer } from "@/utils/pembayaran";
 import { cariProduk, formatHarga } from "@/utils/produk";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useMemo, useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { popup } from "@/components/ui/popup";
 
 const T = TEKS.keranjang;
 
@@ -43,7 +50,9 @@ export default function Checkout() {
   const { item, memuat } = useKeranjang();
   const { terpilih } = useAlamat();
   const { versi } = useKatalog();
-  const [pengiriman, setPengiriman] = useState<"antar" | "ambil">(PENGIRIMAN_BAWAAN);
+  const [pengiriman, setPengiriman] = useState<"antar" | "ambil">(
+    PENGIRIMAN_BAWAAN,
+  );
   const [metode, setMetode] = useState<IdMetode>(METODE_BAWAAN);
   const [membuatTagihan, setMembuatTagihan] = useState(false);
 
@@ -54,8 +63,11 @@ export default function Checkout() {
   // Hanya produk yang dipilih di keranjang (daftar uid dikirim lewat parameter halaman)
   const daftarUid = useMemo(() => (uids ? uids.split(",") : []), [uids]);
   const baris = useMemo(
-    () => barisDenganProduk(item, cariProduk).filter(({ item: i }) => daftarUid.includes(i.uid)),
-    [item, daftarUid, versi]
+    () =>
+      barisDenganProduk(item, cariProduk).filter(({ item: i }) =>
+        daftarUid.includes(i.uid),
+      ),
+    [item, daftarUid, versi],
   );
 
   const beratGram = hitungBeratGram(baris);
@@ -65,21 +77,39 @@ export default function Checkout() {
   const bayar = async () => {
     if (membuatTagihan || baris.length === 0) return;
     if (diLuarJangkauan) {
-      Alert.alert("Lokasi Anda berada di luar jangkauan kami", "Checkout tidak tersedia untuk alamat ini. Ganti ke alamat yang lebih dekat dengan pasar.");
+      popup.alert(
+        "Lokasi Anda berada di luar jangkauan kami",
+        "Checkout tidak tersedia untuk alamat ini. Ganti ke alamat yang lebih dekat dengan pasar.",
+      );
       return;
     }
     if (antar && !terpilih) {
-      Alert.alert("Alamat belum dipilih", "Pilih alamat pengantaran terlebih dahulu.", [
-        { text: "Pilih alamat", onPress: () => router.push({ pathname: "/alamat", params: { fromCheckout: "1" } }) },
-        { text: TEKS.batal, style: "cancel" },
-      ]);
+      popup.alert(
+        "Alamat belum dipilih",
+        "Pilih alamat pengantaran terlebih dahulu.",
+        [
+          {
+            text: "Pilih alamat",
+            onPress: () =>
+              router.push({
+                pathname: "/alamat",
+                params: { fromCheckout: "1" },
+              }),
+          },
+          { text: TEKS.batal, style: "cancel" },
+        ],
+      );
       return;
     }
 
     // Sementara hanya transfer BCA (manual) yang punya halaman petunjuk. QRIS dan COD menyusul.
     if (metode !== "bca") {
-      const namaMetode = METODE_PEMBAYARAN.find((m) => m.id === metode)?.nama ?? "";
-      Alert.alert(T.pembayaranBelumAda.judul, T.pembayaranBelumAda.pesan(namaMetode, formatHarga(tagihan.total)));
+      const namaMetode =
+        METODE_PEMBAYARAN.find((m) => m.id === metode)?.nama ?? "";
+      popup.alert(
+        T.pembayaranBelumAda.judul,
+        T.pembayaranBelumAda.pesan(namaMetode, formatHarga(tagihan.total)),
+      );
       return;
     }
 
@@ -97,7 +127,10 @@ export default function Checkout() {
       await transaksiRepository.catatMenunggu(tagihanBaru);
       router.push("/pembayaran");
     } catch {
-      Alert.alert(TEKS.pembayaran.gagalBuat.judul, TEKS.pembayaran.gagalBuat.pesan);
+      popup.alert(
+        TEKS.pembayaran.gagalBuat.judul,
+        TEKS.pembayaran.gagalBuat.pesan,
+      );
     } finally {
       setMembuatTagihan(false);
     }
@@ -113,18 +146,31 @@ export default function Checkout() {
         <ScreenState message={T.checkoutKosong} />
       ) : (
         <>
-          <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+          >
             {diLuarJangkauan && jarakAlamat !== null ? (
-              <View style={[styles.section, styles.sectionBerat, styles.padBanner]}>
+              <View
+                style={[styles.section, styles.sectionBerat, styles.padBanner]}
+              >
                 <PeringatanJangkauan
                   jarakKm={jarakAlamat}
-                  onUbah={() => router.push({ pathname: "/alamat", params: { fromCheckout: "1" } })}
+                  onUbah={() =>
+                    router.push({
+                      pathname: "/alamat",
+                      params: { fromCheckout: "1" },
+                    })
+                  }
                 />
               </View>
             ) : null}
 
             <View style={[styles.section, styles.sectionBerat]}>
-              <KapasitasBerat beratGram={beratGram} kapasitasKg={KAPASITAS_KERANJANG_KG} />
+              <KapasitasBerat
+                beratGram={beratGram}
+                kapasitasKg={KAPASITAS_KERANJANG_KG}
+              />
             </View>
 
             <View style={styles.section}>

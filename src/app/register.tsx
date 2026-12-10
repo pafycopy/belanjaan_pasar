@@ -1,12 +1,12 @@
-import { Ionicons } from "@expo/vector-icons";
 import { ApiError } from "@/services/api";
 import { authService } from "@/services/authservice";
 import { lokasiAwalStore } from "@/services/lokasiawalstore";
+import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+import { popup } from "@/components/ui/popup";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -49,7 +49,7 @@ export default function RegisterScreen() {
       password.length < 8 ||
       !agree
     ) {
-      Alert.alert(
+      popup.alert(
         "Periksa kembali",
         "Lengkapi semua data, gunakan kata sandi minimal 8 karakter, dan setujui syarat & ketentuan.",
       );
@@ -84,7 +84,7 @@ export default function RegisterScreen() {
           pesan = "Kata sandi minimal 8 karakter.";
         else pesan = error.message;
       }
-      Alert.alert("Gagal", pesan);
+      popup.alert("Gagal", pesan);
     } finally {
       setMengirim(false);
     }
@@ -212,6 +212,29 @@ export default function RegisterScreen() {
             </Pressable>
           </View>
 
+          <View style={s.separator}>
+            <View style={s.line} />
+            <Text style={s.or}>atau daftar dengan</Text>
+            <View style={s.line} />
+          </View>
+
+          <Pressable
+            style={s.google}
+            onPress={() =>
+              popup.alert(
+                "Google",
+                "Login Google perlu dikonfigurasi dengan layanan autentikasi.",
+              )
+            }
+          >
+            <Image
+              source={require("../../assets/icon/devicon_google.svg")}
+              style={{ width: 20, height: 20 }}
+              contentFit="contain"
+            />
+            <Text style={s.googleText}>Google</Text>
+          </Pressable>
+
           <Text style={s.footer}>
             Sudah punya akun?{" "}
             <Text style={s.link} onPress={() => router.push("/login")}>
@@ -291,6 +314,25 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
+  separator: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginTop: 10,
+    marginBottom: 16,
+  },
+  line: { flex: 1, height: 1, backgroundColor: "#e3e3ea" },
+  or: { fontSize: 12, color: "#85858d" },
+  google: {
+    height: 50,
+    borderRadius: 10,
+    backgroundColor: "white",
+    alignItems: "center",
+    justifyContent: "center",
+    flexDirection: "row",
+    gap: 10,
+  },
+  googleText: { fontSize: 14, color: "#333", fontWeight: "600" },
   primaryText: { fontSize: 15, color: "white", fontWeight: "700" },
   footer: {
     textAlign: "center",

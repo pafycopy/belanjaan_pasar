@@ -1,9 +1,9 @@
-import { Alert } from "react-native";
-import { useRouter } from "expo-router";
 import { useKeranjang } from "@/context/keranjang";
 import { TEKS } from "@/data/teks";
 import { Pesanan } from "@/types/pesanan";
 import { cariProduk } from "@/utils/produk";
+import { useRouter } from "expo-router";
+import { popup } from "@/components/ui/popup";
 
 const T = TEKS.pesanan.gagalUlang;
 
@@ -33,7 +33,7 @@ export function usePesanUlang() {
       masuk = 0;
     }
     if (masuk === 0) {
-      Alert.alert(T.judul, T.pesan);
+      popup.alert(T.judul, T.pesan);
       return;
     }
     router.push("/keranjang");
