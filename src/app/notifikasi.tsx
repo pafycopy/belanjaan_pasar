@@ -1,14 +1,19 @@
-import { useMemo, useState } from "react";
-import { Alert, FlatList, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
-import { colors, spacing } from "@/theme";
-import { TEKS } from "@/data/teks";
-import { FILTER_NOTIFIKASI, FILTER_SEMUA, notifikasiContoh } from "@/data/notifikasi";
-import { Notifikasi } from "@/types/notifikasi";
+import NotifikasiCard from "@/components/notifikasi/notifikasicard";
 import ChipGroup from "@/components/ui/chipgroup";
 import HeaderHijau from "@/components/ui/headerhijau";
 import ScreenState from "@/components/ui/screenstate";
-import NotifikasiCard from "@/components/notifikasi/notifikasicard";
+import {
+    FILTER_NOTIFIKASI,
+    FILTER_SEMUA,
+    notifikasiContoh,
+} from "@/data/notifikasi";
+import { TEKS } from "@/data/teks";
+import { colors, spacing } from "@/theme";
+import { Notifikasi } from "@/types/notifikasi";
+import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
+import { FlatList, StyleSheet, Text, View } from "react-native";
+import { popup } from "@/components/ui/popup";
 
 export default function NotifikasiScreen() {
   const router = useRouter();
@@ -19,15 +24,15 @@ export default function NotifikasiScreen() {
       filter === FILTER_SEMUA
         ? notifikasiContoh
         : notifikasiContoh.filter((n) => n.kategori === filter),
-    [filter]
+    [filter],
   );
 
   // TODO: klaim voucher sungguhan setelah backend voucher siap
   const klaim = (n: Notifikasi) => {
     if (n.kode) {
-      Alert.alert(
+      popup.alert(
         TEKS.notifikasi.judulVoucher,
-        TEKS.notifikasi.voucherDiklaim(n.kode)
+        TEKS.notifikasi.voucherDiklaim(n.kode),
       );
     }
   };
@@ -59,13 +64,9 @@ export default function NotifikasiScreen() {
           />
         )}
         ListHeaderComponent={
-          <Text style={styles.judulDaftar}>
-            {TEKS.notifikasi.terbaru}
-          </Text>
+          <Text style={styles.judulDaftar}>{TEKS.notifikasi.terbaru}</Text>
         }
-        ListEmptyComponent={
-          <ScreenState message={TEKS.notifikasi.kosong} />
-        }
+        ListEmptyComponent={<ScreenState message={TEKS.notifikasi.kosong} />}
         contentContainerStyle={styles.daftar}
       />
     </View>

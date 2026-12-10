@@ -1,19 +1,19 @@
-import { RefObject, useEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
-import type Mapbox from "@rnmapbox/maps";
-import type { MapState } from "@rnmapbox/maps";
-import { Alamat } from "@/types/alamat";
 import { TEKS } from "@/data/teks";
 import {
-  HasilGeocode,
-  Koordinat,
-  KOORDINAT_DEFAULT,
-  ZOOM_LEVEL,
-  alamatDariKoordinat,
-  ambilPosisiSaya,
-  pastikanIzinLokasi,
-  samaTempat,
+    alamatDariKoordinat,
+    ambilPosisiSaya,
+    HasilGeocode,
+    Koordinat,
+    KOORDINAT_DEFAULT,
+    pastikanIzinLokasi,
+    samaTempat,
+    ZOOM_LEVEL,
 } from "@/services/lokasi";
+import { Alamat } from "@/types/alamat";
+import type Mapbox from "@rnmapbox/maps";
+import type { MapState } from "@rnmapbox/maps";
+import { RefObject, useEffect, useRef, useState } from "react";
+import { popup } from "@/components/ui/popup";
 
 type Opsi = {
   cameraRef: RefObject<Mapbox.Camera | null>; // ref kamera dimiliki layar, hook hanya menggerakkannya
@@ -57,7 +57,7 @@ export function usePinpoint({
   const [adaIzin, setAdaIzin] = useState(false);
 
   const peringatanLokasi = () =>
-    Alert.alert(
+    popup.alert(
       TEKS.peringatan.lokasiTidakTersedia.judul,
       TEKS.peringatan.lokasiTidakTersedia.pesan,
     );

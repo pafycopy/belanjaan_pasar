@@ -1,14 +1,11 @@
-import { useEffect, useState } from "react";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
-import HeaderHijau from "@/components/ui/headerhijau";
-import FooterBar from "@/components/ui/footerbar";
-import Button from "@/components/ui/button";
-import ScreenState from "@/components/ui/screenstate";
 import BatasBayar from "@/components/pembayaran/batasbayar";
+import PetunjukPembayaran from "@/components/pembayaran/petunjukpembayaran";
 import RekeningTransfer from "@/components/pembayaran/rekeningtransfer";
 import RingkasanPesanan from "@/components/pembayaran/ringkasanpesanan";
-import PetunjukPembayaran from "@/components/pembayaran/petunjukpembayaran";
+import Button from "@/components/ui/button";
+import FooterBar from "@/components/ui/footerbar";
+import HeaderHijau from "@/components/ui/headerhijau";
+import ScreenState from "@/components/ui/screenstate";
 import { useKeranjang } from "@/context/keranjang";
 import { usePesanan } from "@/context/pesanan";
 import { PETUNJUK_BCA, REKENING_BCA } from "@/data/pembayaran";
@@ -21,6 +18,10 @@ import { TagihanTransfer } from "@/types/pembayaran";
 import { sisaDetik } from "@/utils/pembayaran";
 import { buatPesanan } from "@/utils/pesanan";
 import { formatHarga } from "@/utils/produk";
+import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { popup } from "@/components/ui/popup";
 
 const T = TEKS.pembayaran;
 
@@ -76,7 +77,11 @@ function IsiPembayaran({ tagihan }: { tagihan: TagihanTransfer }) {
   useEffect(() => {
     if (habis && !kedaluwarsaDicatat) {
       setKedaluwarsaDicatat(true);
-      void transaksiRepository.perbarui(tagihan.invoice, "kedaluwarsa", Date.now());
+      void transaksiRepository.perbarui(
+        tagihan.invoice,
+        "kedaluwarsa",
+        Date.now(),
+      );
     }
   }, [habis, kedaluwarsaDicatat, tagihan.invoice]);
 
@@ -91,7 +96,11 @@ function IsiPembayaran({ tagihan }: { tagihan: TagihanTransfer }) {
       const lunas: TagihanTransfer = { ...tagihan, dibayarPada: waktuBayar };
       await pembayaranRepository.simpanLunas(lunas);
       await tambahPesanan(buatPesanan(lunas)); // muncul di tab Pesanan > Disiapkan
-      await transaksiRepository.perbarui(tagihan.invoice, "berhasil", waktuBayar);
+      await transaksiRepository.perbarui(
+        tagihan.invoice,
+        "berhasil",
+        waktuBayar,
+      );
       // Tagihan lama (tanpa daftar item) tetap mengosongkan seluruh keranjang
       if (tagihan.uidKeranjang) await hapusBanyak(tagihan.uidKeranjang);
       else await kosongkan();
@@ -99,19 +108,25 @@ function IsiPembayaran({ tagihan }: { tagihan: TagihanTransfer }) {
       router.replace("/pembayaran-berhasil");
     } catch {
       setMenyelesaikan(false);
-      Alert.alert(TEKS.peringatan.gagalSimpan.judul, TEKS.peringatan.gagalSimpan.pesan);
+      popup.alert(
+        TEKS.peringatan.gagalSimpan.judul,
+        TEKS.peringatan.gagalSimpan.pesan,
+      );
     }
   };
 
   const konfirmasi = () =>
-    Alert.alert(T.konfirmasi.judul, T.konfirmasi.pesan(totalTeks), [
+    popup.alert(T.konfirmasi.judul, T.konfirmasi.pesan(totalTeks), [
       { text: TEKS.batal, style: "cancel" },
       { text: T.konfirmasi.ya, onPress: () => void selesai() },
     ]);
 
   return (
     <>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.seksiPertama}>
           <BatasBayar sisaDetik={sisa} bank={REKENING_BCA.bank} />
         </View>
@@ -136,7 +151,11 @@ function IsiPembayaran({ tagihan }: { tagihan: TagihanTransfer }) {
           <View style={styles.seksi}>
             <PetunjukPembayaran
               petunjuk={PETUNJUK_BCA}
-              data={{ nomor: REKENING_BCA.nomor, namaAkun: REKENING_BCA.namaAkun, total: totalTeks }}
+              data={{
+                nomor: REKENING_BCA.nomor,
+                namaAkun: REKENING_BCA.namaAkun,
+                total: totalTeks,
+              }}
             />
           </View>
         )}

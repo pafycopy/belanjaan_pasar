@@ -1,7 +1,16 @@
-import { useState } from "react";
+import { useAlamat } from "@/context/alamat";
+import { useProfil } from "@/context/profil";
+import { useSesi } from "@/context/sesi";
+import { ApiError } from "@/services/api";
+import { authService } from "@/services/authservice";
+import { otpService } from "@/services/otpservice";
+import { keBeranda } from "@/utils/navigasi";
+import { Ionicons } from "@expo/vector-icons";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
+import { useState } from "react";
+import { popup } from "@/components/ui/popup";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,14 +21,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
-import { useProfil } from "@/context/profil";
-import { useAlamat } from "@/context/alamat";
-import { useSesi } from "@/context/sesi";
-import { ApiError } from "@/services/api";
-import { authService } from "@/services/authservice";
-import { otpService } from "@/services/otpservice";
 
 const GREEN = "#006b32";
 
@@ -30,14 +31,14 @@ export default function LoginScreen() {
   const [identifier, setIdentifier] = useState(profil.telepon);
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
-  const { simpanToken } = useSesi();
+  const { simpanToken, setMasuk } = useSesi();
   const [memproses, setMemproses] = useState(false);
 
   const masuk = async () => {
     if (!identifier.trim() || !password) {
-      Alert.alert(
+      popup.alert(
         "Data belum lengkap",
-        "Masukkan nomor WhatsApp/email dan kata sandi.",
+        "Masukkan email / nomor telepon dan password.",
       );
       return;
     }
@@ -46,8 +47,14 @@ export default function LoginScreen() {
     try {
       const { token } = await authService.masuk(identifier, password);
       await simpanToken(token);
-      await muatUlang().catch(() => {});
-      // Setiap login wajib menentukan titik alamat di peta (pasar ditentukan backend)
+      // Alamat tersimpan di server per akun; kalau sudah ada, tidak perlu isi ulang
+      const alamat = await muatUlang().catch(() => null);
+      if (alamat && alamat.length > 0) {
+        await setMasuk(true);
+        keBeranda(router);
+        return;
+      }
+      // Belum punya alamat (mis. pendaftaran terputus): wajib tentukan titik di peta
       router.push({ pathname: "/lokasi-awal", params: { lanjut: "login" } });
     } catch (error) {
       if (error instanceof ApiError && error.kode === "EMAIL_NOT_VERIFIED") {
@@ -57,7 +64,7 @@ export default function LoginScreen() {
         router.push({ pathname: "/verifikasi", params: { email } });
         return;
       }
-      Alert.alert(
+      popup.alert(
         "Gagal masuk",
         error instanceof ApiError
           ? error.message
@@ -86,7 +93,7 @@ export default function LoginScreen() {
           <Text style={s.title}>Masuk</Text>
 
           <View style={s.card}>
-            <Text style={s.label}>Nomor WhatsApp / Email</Text>
+            <Text style={s.label}>Email / Nomor Telepon</Text>
             <View style={s.field}>
               <Ionicons
                 name="phone-portrait-outline"
@@ -94,9 +101,8 @@ export default function LoginScreen() {
                 color="#64706b"
               />
               <TextInput
-                value={identifier}
                 onChangeText={setIdentifier}
-                placeholder="0812-3456-7890"
+                placeholder="Masukkan Email / Nomor Telepon"
                 placeholderTextColor="#9299a6"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -104,13 +110,12 @@ export default function LoginScreen() {
               />
             </View>
 
-            <Text style={[s.label, { marginTop: 16 }]}>Kata Sandi / PIN</Text>
+            <Text style={[s.label, { marginTop: 16 }]}>Password</Text>
             <View style={s.field}>
               <Ionicons name="lock-closed-outline" size={18} color="#64706b" />
               <TextInput
-                value={password}
                 onChangeText={setPassword}
-                placeholder="Masukkan kata sandi atau 6 digit PIN"
+                placeholder="Masukkan Password"
                 placeholderTextColor="#9299a6"
                 secureTextEntry={!show}
                 style={s.input}
@@ -127,13 +132,13 @@ export default function LoginScreen() {
             <Pressable
               style={s.forgotWrap}
               onPress={() =>
-                Alert.alert(
-                  "Lupa Kata Sandi",
-                  "Fitur pemulihan kata sandi akan tersedia setelah layanan autentikasi terhubung.",
+                popup.alert(
+                  "Lupa Password",
+                  "Fitur pemulihan password akan tersedia setelah layanan autentikasi terhubung.",
                 )
               }
             >
-              <Text style={s.forgot}>Lupa Kata Sandi?</Text>
+              <Text style={s.forgot}>Lupa Password?</Text>
             </Pressable>
 
             <Pressable
@@ -154,7 +159,7 @@ export default function LoginScreen() {
           <Pressable
             style={s.google}
             onPress={() =>
-              Alert.alert(
+              popup.alert(
                 "Google",
                 "Login Google perlu dikonfigurasi dengan layanan autentikasi.",
               )
@@ -240,7 +245,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    marginTop: 26,
+    marginTop: 10,
     marginBottom: 16,
   },
   line: { flex: 1, height: 1, backgroundColor: "#e3e3ea" },

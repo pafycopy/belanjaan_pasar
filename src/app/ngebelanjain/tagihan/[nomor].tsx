@@ -1,16 +1,17 @@
-import { useEffect, useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import MenungguBayar from "@/components/ngebelanjain/menunggubayar";
 import Button from "@/components/ui/button";
 import HeaderHijau from "@/components/ui/headerhijau";
 import ScreenState from "@/components/ui/screenstate";
-import MenungguBayar from "@/components/ngebelanjain/menunggubayar";
 import { useNgebelanjain } from "@/context/ngebelanjain";
 import { TEKS_NGEBELANJAIN } from "@/data/teksngebelanjain";
 import { useSekarang } from "@/hooks/usesekarang";
 import { colors, spacing } from "@/theme";
 import { kedaluwarsaMetode } from "@/utils/ngebelanjain";
 import { sisaDetik } from "@/utils/pembayaran";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { popup } from "@/components/ui/popup";
 
 const T = TEKS_NGEBELANJAIN.menunggu;
 
@@ -23,7 +24,9 @@ export default function TagihanNgebelanjain() {
   const sekarang = useSekarang();
   const [memproses, setMemproses] = useState(false);
 
-  const pesananAktif = pesanan.find((p) => p.nomor === nomor && p.status === "pembayaran");
+  const pesananAktif = pesanan.find(
+    (p) => p.nomor === nomor && p.status === "pembayaran",
+  );
   const metode = pesananAktif?.metode;
   const batas = pesananAktif?.batasBayar;
   const habis = Boolean(batas && sisaDetik(batas, sekarang) === 0);
@@ -33,11 +36,14 @@ export default function TagihanNgebelanjain() {
     setMemproses(true);
     perbarui(pesananAktif.nomor, kedaluwarsaMetode)
       .then(() =>
-        router.replace({ pathname: "/(tabs)/ngebelanjain", params: { tab: "pembayaran", ts: String(Date.now()) } })
+        router.replace({
+          pathname: "/(tabs)/ngebelanjain",
+          params: { tab: "pembayaran", ts: String(Date.now()) },
+        }),
       )
       .catch(() => {
         setMemproses(false);
-        Alert.alert(T.gagalPerbarui.judul, T.gagalPerbarui.pesan);
+        popup.alert(T.gagalPerbarui.judul, T.gagalPerbarui.pesan);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pesananAktif?.nomor, habis, memproses]);
@@ -54,10 +60,13 @@ export default function TagihanNgebelanjain() {
         batasBayar: undefined,
         pembayaranKedaluwarsa: false,
       }));
-      router.replace({ pathname: "/(tabs)/ngebelanjain", params: { tab: "dibayar", ts: String(Date.now()) } });
+      router.replace({
+        pathname: "/(tabs)/ngebelanjain",
+        params: { tab: "dibayar", ts: String(Date.now()) },
+      });
     } catch {
       setMemproses(false);
-      Alert.alert(T.gagalLunas.judul, T.gagalLunas.pesan);
+      popup.alert(T.gagalLunas.judul, T.gagalLunas.pesan);
     }
   };
 
@@ -75,7 +84,12 @@ export default function TagihanNgebelanjain() {
 
           {__DEV__ ? (
             <View style={styles.footer}>
-              <Button label={T.simulasiLunas} size="lg" loading={memproses} onPress={() => void simulasiLunas()} />
+              <Button
+                label={T.simulasiLunas}
+                size="lg"
+                loading={memproses}
+                onPress={() => void simulasiLunas()}
+              />
             </View>
           ) : null}
         </>

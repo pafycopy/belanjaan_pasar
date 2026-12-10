@@ -23,7 +23,7 @@ type AlamatContextValue = {
   // Tanpa id = tambah baru (otomatis jadi alamat terpilih). Dengan id = perbarui.
   simpan: (data: AlamatInput, id?: string) => Promise<Alamat>;
   // Ambil ulang dari server, mis. tepat setelah login (saat sesi belum ditandai masuk).
-  muatUlang: () => Promise<void>;
+  muatUlang: () => Promise<Alamat[]>;
 };
 
 const AlamatContext = createContext<AlamatContextValue | null>(null);
@@ -42,6 +42,7 @@ export function AlamatProvider({ children }: { children: ReactNode }) {
     const semua = await repo.ambilSemua();
     setDaftar(semua);
     setTerpilihId(idUtama(semua));
+    return semua;
   }, []);
 
   // Alamat milik akun: dimuat saat sesi aktif, dikosongkan saat keluar

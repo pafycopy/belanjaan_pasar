@@ -1,24 +1,29 @@
-import { useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import SearchField from "@/components/ui/searchfield";
-import ChipGroup from "@/components/ui/chipgroup";
-import HeaderTab from "@/components/ui/headertab";
-import PromoCarousel from "@/components/beranda/promocarousel";
 import KartuFavorit from "@/components/favorit/kartufavorit";
 import KonfirmasiHapusFavorit from "@/components/favorit/konfirmasihapusfavorit";
+import ChipGroup from "@/components/ui/chipgroup";
+import HeaderTab from "@/components/ui/headertab";
 import ScreenState from "@/components/ui/screenstate";
-import { promos } from "@/data/beranda";
+import SearchField from "@/components/ui/searchfield";
+import { useFavorit } from "@/context/favorit";
+import { useKatalog } from "@/context/katalog";
 import { FILTER_FAVORIT_SEMUA, FILTER_FAVORIT_TETAP } from "@/data/favorit";
 import { JUMLAH_NOTIFIKASI_BARU } from "@/data/notifikasi";
 import { KATEGORI_PRODUK_SEMUA } from "@/data/produk";
-import { useKatalog } from "@/context/katalog";
 import { TEKS } from "@/data/teks";
-import { useFavorit } from "@/context/favorit";
-import { produkDariIds, saringFavorit } from "@/utils/favorit";
 import { colors, radius, spacing } from "@/theme";
 import { Produk } from "@/types/produk";
+import { produkDariIds, saringFavorit } from "@/utils/favorit";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { useMemo, useState } from "react";
+import { popup } from "@/components/ui/popup";
+import {
+    Pressable,
+    ScrollView,
+    StyleSheet,
+    Text,
+    View
+} from "react-native";
 
 const T = TEKS.favorit;
 
@@ -32,11 +37,14 @@ export default function FavoritScreen() {
 
   const daftarFavorit = useMemo(
     () => saringFavorit(produkDariIds(ids, semua), cari, filter),
-    [ids, semua, cari, filter]
+    [ids, semua, cari, filter],
   );
   const filterFavorit = useMemo(
-    () => [...FILTER_FAVORIT_TETAP, ...kategori.filter((k) => k.id !== KATEGORI_PRODUK_SEMUA)],
-    [kategori]
+    () => [
+      ...FILTER_FAVORIT_TETAP,
+      ...kategori.filter((k) => k.id !== KATEGORI_PRODUK_SEMUA),
+    ],
+    [kategori],
   );
   const belumAdaFavorit = ids.length === 0;
 
@@ -45,7 +53,7 @@ export default function FavoritScreen() {
     try {
       await hapus(targetHapus.id);
     } catch {
-      Alert.alert(T.gagalHapus.judul, T.gagalHapus.pesan);
+      popup.alert(T.gagalHapus.judul, T.gagalHapus.pesan);
     } finally {
       setTargetHapus(null);
     }
@@ -59,8 +67,10 @@ export default function FavoritScreen() {
         onKembali={() => router.back()}
       />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
         <View style={styles.titleBar}>
           <Text style={styles.title}>{T.daftarJudul}</Text>
           <View style={styles.countPill}>
@@ -79,7 +89,12 @@ export default function FavoritScreen() {
         </View>
 
         <View style={styles.filters}>
-          <ChipGroup items={filterFavorit} selectedId={filter} onSelect={setFilter} scroll />
+          <ChipGroup
+            items={filterFavorit}
+            selectedId={filter}
+            onSelect={setFilter}
+            scroll
+          />
         </View>
 
         {memuat ? (
@@ -90,7 +105,12 @@ export default function FavoritScreen() {
               <KartuFavorit
                 key={produk.id}
                 produk={produk}
-                onDetail={() => router.push({ pathname: "/produk/[id]", params: { id: produk.id } })}
+                onDetail={() =>
+                  router.push({
+                    pathname: "/produk/[id]",
+                    params: { id: produk.id },
+                  })
+                }
                 onHapus={() => setTargetHapus(produk)}
               />
             ))}
@@ -98,10 +118,17 @@ export default function FavoritScreen() {
         ) : (
           <View style={styles.empty}>
             <Ionicons name="heart-outline" size={48} color={colors.muted} />
-            <Text style={styles.emptyTitle}>{belumAdaFavorit ? T.kosong.judul : T.tidakCocok.judul}</Text>
-            <Text style={styles.emptyText}>{belumAdaFavorit ? T.kosong.pesan : T.tidakCocok.pesan}</Text>
+            <Text style={styles.emptyTitle}>
+              {belumAdaFavorit ? T.kosong.judul : T.tidakCocok.judul}
+            </Text>
+            <Text style={styles.emptyText}>
+              {belumAdaFavorit ? T.kosong.pesan : T.tidakCocok.pesan}
+            </Text>
             {belumAdaFavorit ? (
-              <Pressable style={styles.shopButton} onPress={() => router.navigate("/")}>
+              <Pressable
+                style={styles.shopButton}
+                onPress={() => router.navigate("/")}
+              >
                 <Text style={styles.shopButtonText}>{T.kosong.mulai}</Text>
               </Pressable>
             ) : null}
@@ -135,7 +162,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   title: { color: colors.white, fontSize: 14, fontWeight: "700" },
-  countPill: { backgroundColor: colors.glass, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 4 },
+  countPill: {
+    backgroundColor: colors.glass,
+    borderRadius: 20,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
   countText: { color: colors.white, fontSize: 9, fontWeight: "600" },
   searchWrap: { paddingHorizontal: 10, marginTop: 8 },
   filters: { marginTop: 4 },
@@ -148,8 +180,25 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     alignItems: "center",
   },
-  emptyTitle: { color: colors.text, fontSize: 14, fontWeight: "700", marginTop: 10 },
-  emptyText: { color: colors.muted, fontSize: 12, textAlign: "center", lineHeight: 18, marginTop: 6 },
-  shopButton: { backgroundColor: colors.dark, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8, marginTop: 14 },
+  emptyTitle: {
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: "700",
+    marginTop: 10,
+  },
+  emptyText: {
+    color: colors.muted,
+    fontSize: 12,
+    textAlign: "center",
+    lineHeight: 18,
+    marginTop: 6,
+  },
+  shopButton: {
+    backgroundColor: colors.dark,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginTop: 14,
+  },
   shopButtonText: { color: colors.white, fontWeight: "700", fontSize: 12 },
 });
