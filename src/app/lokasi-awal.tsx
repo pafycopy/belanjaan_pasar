@@ -183,91 +183,91 @@ export default function LokasiAwal() {
           />
         </View>
 
-       <View style={[s.sheet, { paddingBottom: insets.bottom + 14 }]}>
-        <Text style={s.judul}>
-          Tentukan titik alamat untuk melihat pasar terdekat
-        </Text>
-        <Text style={s.alamat} numberOfLines={2}>
-          {peta.mencari ? "Mencari alamat..." : peta.teksLokasi}
-        </Text>
+        <View style={[s.sheet, { paddingBottom: insets.bottom + 14 }]}>
+          <Text style={s.judul}>
+            Tentukan titik alamat untuk melihat pasar terdekat
+          </Text>
+          <Text style={s.alamat} numberOfLines={2}>
+            {peta.mencari ? "Mencari alamat..." : peta.teksLokasi}
+          </Text>
 
-        {memeriksa ? (
-          <View style={[s.status, s.statusNetral]}>
-            <ActivityIndicator size="small" color={colors.primary} />
-            <Text style={[s.statusTeks, { color: colors.dark }]}>
-              Memeriksa pasar terdekat...
-            </Text>
-          </View>
-        ) : galat ? (
-          <View style={[s.status, s.statusGagal]}>
-            <Ionicons name="alert-circle" size={18} color={colors.danger} />
-            <Text style={[s.statusTeks, { color: colors.danger }]}>
-              {galat}
-            </Text>
-          </View>
-        ) : hasil && !hasil.dalamJangkauan ? (
-          <View style={[s.status, s.statusGagal]}>
-            <Ionicons name="close-circle" size={18} color={colors.danger} />
-            <Text style={[s.statusTeks, { color: colors.danger }]}>
-              Lokasi Anda berada di luar jangkauan kami (maks.{" "}
-              {formatKm(hasil.batasKm)} km jarak tempuh dari pasar terdekat)
-            </Text>
-          </View>
-        ) : hasil && !hasil.perluPilih && dipilih ? (
-          <View style={[s.status, s.statusOk]}>
-            <Ionicons
-              name="checkmark-circle"
-              size={18}
-              color={colors.primary}
-            />
-            <Text style={[s.statusTeks, { color: colors.dark }]}>
-              {dipilih.nama} • {formatKm(dipilih.jarakKm)} km jarak tempuh
-              {dipilih.durasiMenit ? ` (±${dipilih.durasiMenit} menit)` : ""}
-              {hasil.metode === "straight_line" ? " • perkiraan" : ""}
-            </Text>
-          </View>
-        ) : null}
+          {memeriksa ? (
+            <View style={[s.status, s.statusNetral]}>
+              <ActivityIndicator size="small" color={colors.primary} />
+              <Text style={[s.statusTeks, { color: colors.dark }]}>
+                Memeriksa pasar terdekat...
+              </Text>
+            </View>
+          ) : galat ? (
+            <View style={[s.status, s.statusGagal]}>
+              <Ionicons name="alert-circle" size={18} color={colors.danger} />
+              <Text style={[s.statusTeks, { color: colors.danger }]}>
+                {galat}
+              </Text>
+            </View>
+          ) : hasil && !hasil.dalamJangkauan ? (
+            <View style={[s.status, s.statusGagal]}>
+              <Ionicons name="close-circle" size={18} color={colors.danger} />
+              <Text style={[s.statusTeks, { color: colors.danger }]}>
+                Lokasi Anda berada di luar jangkauan kami (maks.{" "}
+                {formatKm(hasil.batasKm)} km jarak tempuh dari pasar terdekat)
+              </Text>
+            </View>
+          ) : hasil && !hasil.perluPilih && dipilih ? (
+            <View style={[s.status, s.statusOk]}>
+              <Ionicons
+                name="checkmark-circle"
+                size={18}
+                color={colors.primary}
+              />
+              <Text style={[s.statusTeks, { color: colors.dark }]}>
+                {dipilih.nama} • {formatKm(dipilih.jarakKm)} km jarak tempuh
+                {dipilih.durasiMenit ? ` (±${dipilih.durasiMenit} menit)` : ""}
+                {hasil.metode === "straight_line" ? " • perkiraan" : ""}
+              </Text>
+            </View>
+          ) : null}
 
-        {!memeriksa && hasil?.dalamJangkauan && hasil.perluPilih ? (
-          <>
-            <Text style={s.petunjukPilih}>
-              Ada {hasil.pasar.length} pasar yang melayani alamat ini. Pilih
-              salah satu:
-            </Text>
-            <ScrollView style={s.daftarPasar} nestedScrollEnabled>
-              {hasil.pasar.map((p) => {
-                const aktif = p.id === pasarId;
-                return (
-                  <Pressable
-                    key={p.id}
-                    style={[s.barisPasar, aktif && s.barisPasarAktif]}
-                    onPress={() => setPasarId(p.id)}
-                  >
-                    <Ionicons
-                      name={aktif ? "radio-button-on" : "radio-button-off"}
-                      size={20}
-                      color={aktif ? colors.primary : colors.muted}
-                    />
-                    <View style={s.infoPasar}>
-                      <Text style={s.namaPasar}>{p.nama}</Text>
-                      <Text style={s.detailPasar}>
-                        {formatKm(p.jarakKm)} km jarak tempuh
-                        {p.durasiMenit ? ` • ±${p.durasiMenit} menit` : ""}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </>
-        ) : null}
+          {!memeriksa && hasil?.dalamJangkauan && hasil.perluPilih ? (
+            <>
+              <Text style={s.petunjukPilih}>
+                Ada {hasil.pasar.length} pasar yang melayani alamat ini. Pilih
+                salah satu:
+              </Text>
+              <ScrollView style={s.daftarPasar} nestedScrollEnabled>
+                {hasil.pasar.map((p) => {
+                  const aktif = p.id === pasarId;
+                  return (
+                    <Pressable
+                      key={p.id}
+                      style={[s.barisPasar, aktif && s.barisPasarAktif]}
+                      onPress={() => setPasarId(p.id)}
+                    >
+                      <Ionicons
+                        name={aktif ? "radio-button-on" : "radio-button-off"}
+                        size={20}
+                        color={aktif ? colors.primary : colors.muted}
+                      />
+                      <View style={s.infoPasar}>
+                        <Text style={s.namaPasar}>{p.nama}</Text>
+                        <Text style={s.detailPasar}>
+                          {formatKm(p.jarakKm)} km jarak tempuh
+                          {p.durasiMenit ? ` • ±${p.durasiMenit} menit` : ""}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </>
+          ) : null}
 
-        <Button
-          label={labelTombol}
-          onPress={konfirmasi}
-          disabled={!bisaLanjut}
-        />
-      </View>
+          <Button
+            label={labelTombol}
+            onPress={konfirmasi}
+            disabled={!bisaLanjut}
+          />
+        </View>
       </View>
     </View>
   );
@@ -286,6 +286,8 @@ const s = StyleSheet.create({
     justifyContent: "center",
     elevation: 4,
   },
+  dasar: { position: "absolute", left: 0, right: 0, bottom: 0 },
+  aksi: { alignItems: "center", marginBottom: spacing.md },
   sheet: {
     backgroundColor: colors.white,
     borderTopLeftRadius: radius.xl,

@@ -7,12 +7,15 @@ export type Alamat = {
   kelurahan?: string; 
   wilayah: string; // kecamatan dan kelurahan
   kota?: string; // kota / kabupaten (contoh: "Jakarta Barat")
+  rt?: string;
+  rw?: string;
   kodePos?: string;
   patokan?: string;
   latitude: number;
   longitude: number;
   jarakKm?: number;
   pasarId?: number; // pasar yang melayani alamat ini (hasil cek lokasi di backend)
+  isUtama?: boolean;
 };
 
 // Data yang diisi dari form. id dibuat oleh repository (nanti: oleh server).

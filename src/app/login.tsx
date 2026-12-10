@@ -26,7 +26,7 @@ const GREEN = "#006b32";
 export default function LoginScreen() {
   const router = useRouter();
   const { profil } = useProfil();
-  const { memuat } = useAlamat();
+  const { memuat, muatUlang } = useAlamat();
   const [identifier, setIdentifier] = useState(profil.telepon);
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -46,6 +46,7 @@ export default function LoginScreen() {
     try {
       const { token } = await authService.masuk(identifier, password);
       await simpanToken(token);
+      await muatUlang().catch(() => {});
       // Setiap login wajib menentukan titik alamat di peta (pasar ditentukan backend)
       router.push({ pathname: "/lokasi-awal", params: { lanjut: "login" } });
     } catch (error) {

@@ -25,6 +25,7 @@ import {
   nilaiAwalForm,
   ringkasanWilayah,
 } from "@/utils/alamat";
+import { ApiError } from "@/services/api";
 import { cekField } from "@/utils/validasi";
 import { cekLokasi, HasilCekLokasi } from "@/services/lokasiservice";
 import { useProfil } from "@/context/profil";
@@ -203,11 +204,18 @@ function Form({
         await setMasuk(true);
         keBeranda(router);
       } else router.dismissTo("/alamat"); // kembali ke daftar (melewati layar pinpoint)
-    } catch {
-      Alert.alert(
-        TEKS.peringatan.gagalSimpan.judul,
-        TEKS.peringatan.gagalSimpan.pesan,
-      );
+    } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.status === 404 || error.status === 422)
+      ) {
+        Alert.alert(TEKS.peringatan.gagalSimpan.judul, error.message);
+      } else {
+        Alert.alert(
+          TEKS.peringatan.gagalSimpan.judul,
+          TEKS.peringatan.gagalSimpan.pesan,
+        );
+      }
     } finally {
       setMenyimpan(false);
     }
@@ -277,14 +285,14 @@ function Form({
         <FormField
           label={TEKS.detail.labelWilayah}
           wajib
-          error={errors.wilayah}
+          error={errors.wilayah ?? errors.kota}
         >
           <PickerRow
             icon="map-outline"
             title={nilai.wilayah}
             subtitle={ringkasanWilayah(nilai.kota, nilai.kodePos)}
             placeholder={TEKS.detail.pilihWilayah}
-            invalid={!!errors.wilayah}
+            invalid={!!(errors.wilayah || errors.kota)}
             onPress={() => setSheetTerbuka(true)}
           />
         </FormField>

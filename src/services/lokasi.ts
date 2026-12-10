@@ -82,15 +82,16 @@ async function alamatDariMapbox(c: Koordinat): Promise<HasilGeocode | null> {
     const ctx = p.context ?? {};
     const jenis: string = p.feature_type ?? "";
     const hasilBerupaArea = jenis === "locality" || jenis === "neighborhood";
-    const jalan: string =
+     const jalan: string =
       ctx.address?.name ??
       ctx.street?.name ??
       (jenis === "address" || jenis === "street" ? (p.name ?? "") : "");
     const kelurahan: string =
+      ctx.neighborhood?.name ?? (jenis === "neighborhood" ? (p.name ?? "") : "");
+    const wilayah: string =
       ctx.locality?.name ??
-      ctx.neighborhood?.name ??
-      (hasilBerupaArea ? (p.name ?? "") : "");
-    const wilayah: string = ctx.district?.name ?? "";
+      ctx.district?.name ??
+      (jenis === "locality" ? (p.name ?? "") : "");
     const kota: string = (ctx.place?.name ?? "")
       .replace(/^Kota\s+/i, "")
       .trim();
