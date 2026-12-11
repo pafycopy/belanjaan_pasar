@@ -36,7 +36,7 @@ const FITUR: { ikon: keyof typeof Ionicons.glyphMap; label: string }[] = [
 
 function Melayang({
   amplitudo = 10,
-  durasi = 2200,
+  durasi = 5500,
   delay = 0,
   style,
   children,
@@ -217,11 +217,6 @@ export default function WelcomeScreen() {
           onPress={() => router.push("/login")}
         >
           <Text style={s.secondaryText}>Sudah Punya Akun? Masuk</Text>
-        </Pressable>
-
-        <Pressable style={s.skipWrap} onPress={() => router.replace("/(tabs)")}>
-          <Text style={s.skip}>Lewati & Lihat Katalog</Text>
-          <Ionicons name="arrow-forward" size={14} color="#555" />
         </Pressable>
       </Muncul>
     </View>

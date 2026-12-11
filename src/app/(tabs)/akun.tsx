@@ -40,7 +40,7 @@ export default function AkunScreen() {
   const alamatHeader = memuat
     ? TEKS.header.memuat
     : terpilih
-      ? terpilih.jalan
+      ? terpilih.alamatLengkap ?? terpilih.jalan
       : TEKS.header.kosong;
   const versi = Constants.expoConfig?.version ?? "-";
 

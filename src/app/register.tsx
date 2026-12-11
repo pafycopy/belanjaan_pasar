@@ -116,6 +116,12 @@ function DaunHias({
   );
 }
 
+// Jumlah jenis karakter di password: kapital, kecil, angka, simbol (0 sampai 4)
+const hitungKombinasi = (p: string) =>
+  [/[A-Z]/, /[a-z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(p)).length;
+
+const EMAIL_VALID = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default function RegisterScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -127,7 +133,7 @@ export default function RegisterScreen() {
   const [agree, setAgree] = useState(false);
   const [mengirim, setMengirim] = useState(false);
   const [fokus, setFokus] = useState<string | null>(null);
-  const { masukGoogle, memprosesGoogle } = useMasukGoogle();
+  const { masukGoogle, memprosesGoogle } = useMasukGoogle("register");
 
   // Daftar wajib diawali cek lokasi. Bila datanya hilang, kembali ke layar cek lokasi.
   useEffect(() => {
@@ -141,16 +147,52 @@ export default function RegisterScreen() {
   }, []);
 
   const daftar = async () => {
-    if (
-      !nama.trim() ||
-      !phone.trim() ||
-      !email.trim() ||
-      password.length < 8 ||
-      !agree
-    ) {
+    const kosong = [
+      !nama.trim() && "Nama lengkap",
+      !phone.trim() && "Nomor WhatsApp",
+      !email.trim() && "Email",
+      !password && "Kata sandi",
+    ].filter(Boolean) as string[];
+
+    if (kosong.length === 4) {
       popup.alert(
-        "Periksa kembali",
-        "Lengkapi semua data, gunakan kata sandi minimal 8 karakter, dan setujui syarat & ketentuan.",
+        "Data belum diisi",
+        "Semua kolom masih kosong. Lengkapi data pendaftaranmu dulu.",
+      );
+      return;
+    }
+    if (kosong.length > 0) {
+      popup.alert(
+        "Data belum lengkap",
+        `Kolom berikut masih kosong: ${kosong.join(", ")}.`,
+      );
+      return;
+    }
+    if (!EMAIL_VALID.test(email.trim())) {
+      popup.alert(
+        "Format email tidak valid",
+        "Periksa penulisan email kamu, contoh: nama@gmail.com.",
+      );
+      return;
+    }
+    if (password.length < 8) {
+      popup.alert(
+        "Kata sandi terlalu pendek",
+        "Kata sandi minimal 8 karakter.",
+      );
+      return;
+    }
+    if (hitungKombinasi(password) < 2) {
+      popup.alert(
+        "Kata sandi terlalu lemah",
+        "Gabungkan minimal 2 jenis karakter: huruf kapital, huruf kecil, angka, atau simbol.",
+      );
+      return;
+    }
+    if (!agree) {
+      popup.alert(
+        "Syarat & ketentuan belum disetujui",
+        "Centang persetujuan syarat & ketentuan untuk melanjutkan.",
       );
       return;
     }
@@ -189,20 +231,14 @@ export default function RegisterScreen() {
     }
   };
 
-  // Kekuatan password (tampilan saja, tidak memengaruhi validasi)
-  const kekuatan = (() => {
-    if (!password) return 0;
-    let skor = 0;
-    if (password.length >= 8) skor++;
-    if (/[A-Z]/.test(password) && /[a-z]/.test(password)) skor++;
-    if (/\d/.test(password)) skor++;
-    if (/[^A-Za-z0-9]/.test(password) || password.length >= 12) skor++;
-    return skor;
-  })();
+  // Kekuatan = jumlah jenis karakter: 1 Lemah, 2 Cukup kuat, 3 Kuat, 4 Sangat kuat
+  const kekuatan = password ? hitungKombinasi(password) : 0;
   const warnaKekuatan = ["#e6e9e7", "#e53935", "#f59a23", "#79bd27", GREEN][
     kekuatan
   ];
-  const labelKekuatan = ["", "Lemah", "Cukup", "Kuat", "Sangat kuat"][kekuatan];
+  const labelKekuatan = ["", "Lemah", "Cukup kuat", "Kuat", "Sangat kuat"][
+    kekuatan
+  ];
 
   const field = (
     kunci: string,
@@ -391,6 +427,12 @@ export default function RegisterScreen() {
                   </Text>
                 </View>
               ) : null}
+              {kekuatan === 1 ? (
+                <Text style={s.kekuatanHint}>
+                  Terlalu lemah. Gabungkan minimal 2 jenis: huruf kapital, huruf
+                  kecil, angka, atau simbol.
+                </Text>
+              ) : null}
             </View>
 
             <Pressable style={s.termsRow} onPress={() => setAgree(!agree)}>
@@ -556,6 +598,12 @@ const s = StyleSheet.create({
     fontWeight: "700",
     minWidth: 62,
     textAlign: "right",
+  },
+  kekuatanHint: {
+    fontSize: 11,
+    color: "#e53935",
+    marginTop: 6,
+    lineHeight: 16,
   },
   termsRow: {
     flexDirection: "row",

@@ -28,7 +28,7 @@ export const FIELD_ALAMAT = {
   },
   jalan: {
     label: "Nama Jalan & Nomor Rumah",
-    placeholder: "Ketik alamat Anda disini",
+    placeholder: "Contoh: Jl. Raya Pasar No. 123 RT 01 RW 02",
     wajib: true,
     multiline: true,
     aturan: {

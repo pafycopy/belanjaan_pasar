@@ -1,7 +1,14 @@
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -19,6 +26,8 @@ import { passwordService } from "@/services/passwordservice";
 
 const GREEN = "#006b32";
 
+const formatWaktu = (detik: number) => `00:${String(detik).padStart(2, "0")}`;
+
 type NamaIkon = ComponentProps<typeof Ionicons>["name"];
 
 function Kolom({ ikon, children }: { ikon: NamaIkon; children: ReactNode }) {
@@ -32,7 +41,9 @@ function Kolom({ ikon, children }: { ikon: NamaIkon; children: ReactNode }) {
 
 export default function LupaPasswordScreen() {
   const router = useRouter();
-  const [fase, setFase] = useState<"email" | "reset">("email");
+  const inputRef = useRef<React.ElementRef<typeof TextInput>>(null);
+
+  const [fase, setFase] = useState<"email" | "kode" | "baru">("email");
   const [email, setEmail] = useState("");
   const [kode, setKode] = useState("");
   const [baru, setBaru] = useState("");
@@ -40,6 +51,9 @@ export default function LupaPasswordScreen() {
   const [tampil, setTampil] = useState(false);
   const [sisa, setSisa] = useState(0);
   const [memproses, setMemproses] = useState(false);
+  const [memeriksa, setMemeriksa] = useState(false);
+  const [fokus, setFokus] = useState(true);
+  const [galat, setGalat] = useState("");
 
   // Hitung mundur kirim ulang
   useEffect(() => {
@@ -49,15 +63,25 @@ export default function LupaPasswordScreen() {
   }, [sisa]);
 
   const kembali = () => {
-    if (fase === "reset") setFase("email");
-    else router.back();
+    if (fase === "baru") {
+      setKode("");
+      setGalat("");
+      setFase("kode");
+    } else if (fase === "kode") {
+      setFase("email");
+    } else {
+      router.back();
+    }
   };
 
-  // Dipakai untuk kirim pertama dan kirim ulang
+  // Fase 1 + kirim ulang: minta kode ke email
   const kirimKode = async () => {
     const alamat = email.trim().toLowerCase();
     if (!alamat.includes("@") || !alamat.includes(".")) {
-      popup.alert("Email belum benar", "Masukkan email yang dipakai saat mendaftar.");
+      popup.alert(
+        "Email belum benar",
+        "Masukkan email yang dipakai saat mendaftar.",
+      );
       return;
     }
     if (memproses) return;
@@ -65,23 +89,66 @@ export default function LupaPasswordScreen() {
     try {
       await passwordService.kirimKode(alamat);
       setEmail(alamat);
-      setFase("reset");
+      setKode("");
+      setGalat("");
       setSisa(DETIK_KIRIM_ULANG);
+      setFase("kode");
     } catch (error) {
       popup.alert(
         "Gagal mengirim kode",
-        error instanceof ApiError ? error.message : "Kode belum bisa dikirim. Coba lagi.",
+        error instanceof ApiError
+          ? error.message
+          : "Kode belum bisa dikirim. Coba lagi.",
       );
     } finally {
       setMemproses(false);
     }
   };
 
-  const ubahPassword = async () => {
-    if (kode.length !== PANJANG_OTP) {
-      popup.alert("Periksa kembali", `Masukkan kode ${PANJANG_OTP} digit dari email.`);
-      return;
+  const kirimUlang = () => {
+    if (sisa > 0 || memproses) return;
+    kirimKode();
+  };
+
+  // Fase 2: cek kode dulu, belum ada password
+  const periksaKode = async (nilai: string) => {
+    setMemeriksa(true);
+    setGalat("");
+    try {
+      const benar = await passwordService.cekKode(email, nilai);
+      if (!benar) {
+        setGalat(
+          "Kode salah atau sudah kedaluwarsa. Periksa kembali kode di email kamu.",
+        );
+        setKode("");
+        return;
+      }
+      setFase("baru");
+    } catch (error) {
+      popup.alert(
+        "Gagal",
+        error instanceof ApiError
+          ? error.message
+          : "Kode belum dapat diverifikasi. Coba lagi.",
+      );
+      setKode("");
+    } finally {
+      setMemeriksa(false);
     }
+  };
+
+  const ubahKode = (teks: string) => {
+    if (memeriksa) return; // abaikan ketikan saat kode sedang dicek
+    const bersih = teks.replace(/\D/g, "").slice(0, PANJANG_OTP);
+    setKode(bersih);
+    setGalat("");
+    if (bersih.length === PANJANG_OTP) {
+      periksaKode(bersih);
+    }
+  };
+
+  // Fase 3: password baru
+  const ubahPassword = async () => {
     if (baru.length < 8) {
       popup.alert("Periksa kembali", "Password baru minimal 8 karakter.");
       return;
@@ -95,10 +162,12 @@ export default function LupaPasswordScreen() {
     try {
       const berhasil = await passwordService.reset(email, kode, baru);
       if (!berhasil) {
+        // Kode sudah tidak berlaku (mis. kedaluwarsa di tengah jalan): ulangi dari fase kode
         setKode("");
+        setFase("kode");
         popup.alert(
-          "Kode salah",
-          "Kode salah atau sudah kedaluwarsa. Minta kode baru kalau perlu.",
+          "Kode sudah tidak berlaku",
+          "Minta kode baru lalu coba lagi.",
           undefined,
           { jenis: "bahaya" },
         );
@@ -113,12 +182,16 @@ export default function LupaPasswordScreen() {
     } catch (error) {
       popup.alert(
         "Gagal mengubah password",
-        error instanceof ApiError ? error.message : "Password belum bisa diubah. Coba lagi.",
+        error instanceof ApiError
+          ? error.message
+          : "Password belum bisa diubah. Coba lagi.",
       );
     } finally {
       setMemproses(false);
     }
   };
+
+  const aktif = Math.min(kode.length, PANJANG_OTP - 1);
 
   return (
     <SafeAreaView style={s.safe}>
@@ -130,7 +203,9 @@ export default function LupaPasswordScreen() {
           <Pressable style={s.back} onPress={kembali} hitSlop={10}>
             <Ionicons name="arrow-back" size={22} color={GREEN} />
           </Pressable>
-          <Text style={s.headerTitle}>Lupa Password</Text>
+          <Text style={s.headerTitle}>
+            {fase === "kode" ? "Verifikasi" : "Lupa Password"}
+          </Text>
           <View style={s.back} />
         </View>
 
@@ -139,129 +214,211 @@ export default function LupaPasswordScreen() {
           contentContainerStyle={s.content}
           showsVerticalScrollIndicator={false}
         >
-          <View style={s.card}>
-            {fase === "email" ? (
-              <>
-                <Text style={s.title}>Pulihkan Akun</Text>
+          {fase === "email" && (
+            <View style={s.card}>
+              <Text style={s.title}>Pulihkan Akun</Text>
+              <Text style={s.subtitle}>
+                Masukkan email akunmu. Kami kirim kode {PANJANG_OTP} digit untuk
+                membuat password baru.
+              </Text>
+
+              <Text style={s.label}>Email</Text>
+              <Kolom ikon="mail-outline">
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="Masukkan Email"
+                  placeholderTextColor="#9299a6"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  style={s.input}
+                />
+              </Kolom>
+
+              <Pressable
+                style={[s.primary, memproses && { opacity: 0.6 }]}
+                onPress={kirimKode}
+                disabled={memproses}
+              >
+                <Text style={s.primaryText}>
+                  {memproses ? "Mengirim..." : "Kirim Kode"}
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {fase === "kode" && (
+            <>
+              <View style={s.card}>
+                <Text style={s.title}>Masukkan Kode OTP</Text>
                 <Text style={s.subtitle}>
-                  Masukkan email akunmu. Kami kirim kode {PANJANG_OTP} digit untuk membuat
-                  password baru.
+                  Kode 6 digit telah terkirim via Email ke:
                 </Text>
 
-                <Text style={s.label}>Email</Text>
-                <Kolom ikon="mail-outline">
-                  <TextInput
-                    value={email}
-                    onChangeText={setEmail}
-                    placeholder="Masukkan Email"
-                    placeholderTextColor="#9299a6"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="email-address"
-                    style={s.input}
-                  />
-                </Kolom>
-
-                <Pressable
-                  style={[s.primary, memproses && { opacity: 0.6 }]}
-                  onPress={kirimKode}
-                  disabled={memproses}
-                >
-                  <Text style={s.primaryText}>
-                    {memproses ? "Mengirim..." : "Kirim Kode"}
+                <View style={s.emailPill}>
+                  <Ionicons name="checkmark-circle" size={18} color={GREEN} />
+                  <Text style={s.emailText} numberOfLines={1}>
+                    {email}
                   </Text>
-                </Pressable>
-              </>
-            ) : (
-              <>
-                <Text style={s.title}>Buat Password Baru</Text>
-                <Text style={s.subtitle}>
-                  Jika {email} terdaftar, kode {PANJANG_OTP} digit sudah dikirim ke email itu.
-                </Text>
-
-                <Text style={s.label}>Kode dari Email</Text>
-                <Kolom ikon="keypad-outline">
-                  <TextInput
-                    value={kode}
-                    onChangeText={(t) => setKode(t.replace(/\D/g, "").slice(0, PANJANG_OTP))}
-                    placeholder={`${PANJANG_OTP} digit kode`}
-                    placeholderTextColor="#9299a6"
-                    keyboardType="number-pad"
-                    maxLength={PANJANG_OTP}
-                    textContentType="oneTimeCode"
-                    autoComplete="one-time-code"
-                    style={s.input}
-                  />
-                </Kolom>
-
-                <Text style={[s.label, { marginTop: 16 }]}>Password Baru</Text>
-                <Kolom ikon="lock-closed-outline">
-                  <TextInput
-                    value={baru}
-                    onChangeText={setBaru}
-                    placeholder="Minimal 8 karakter"
-                    placeholderTextColor="#9299a6"
-                    secureTextEntry={!tampil}
-                    autoCapitalize="none"
-                    style={s.input}
-                  />
-                  <Pressable onPress={() => setTampil(!tampil)} hitSlop={10}>
-                    <Ionicons
-                      name={tampil ? "eye-outline" : "eye-off-outline"}
-                      size={20}
-                      color="#65716c"
-                    />
+                  <Pressable
+                    style={s.ubah}
+                    onPress={() => setFase("email")}
+                    hitSlop={8}
+                  >
+                    <Text style={s.ubahText}>Ubah</Text>
+                    <Ionicons name="pencil" size={12} color={GREEN} />
                   </Pressable>
-                </Kolom>
+                </View>
+              </View>
 
-                <Text style={[s.label, { marginTop: 16 }]}>Ulangi Password Baru</Text>
-                <Kolom ikon="lock-closed-outline">
-                  <TextInput
-                    value={ulang}
-                    onChangeText={setUlang}
-                    placeholder="Ketik ulang password baru"
-                    placeholderTextColor="#9299a6"
-                    secureTextEntry={!tampil}
-                    autoCapitalize="none"
-                    style={s.input}
-                  />
-                </Kolom>
+              {/* Kotak OTP: satu TextInput tersembunyi menampung ketikan */}
+              <Pressable
+                style={s.otpRow}
+                onPress={() => inputRef.current?.focus()}
+              >
+                {Array.from({ length: PANJANG_OTP }).map((_, i) => {
+                  const digit = kode[i] ?? "";
+                  const sedangAktif = fokus && !memeriksa && i === aktif;
+                  return (
+                    <View
+                      key={i}
+                      style={[
+                        s.box,
+                        sedangAktif && s.boxAktif,
+                        !!galat && s.boxGalat,
+                      ]}
+                    >
+                      {digit ? (
+                        <Text style={s.digit}>{digit}</Text>
+                      ) : sedangAktif ? (
+                        <View style={s.cursor} />
+                      ) : null}
+                    </View>
+                  );
+                })}
+                <TextInput
+                  ref={inputRef}
+                  value={kode}
+                  onChangeText={ubahKode}
+                  onFocus={() => setFokus(true)}
+                  onBlur={() => setFokus(false)}
+                  keyboardType="number-pad"
+                  maxLength={PANJANG_OTP}
+                  autoFocus
+                  textContentType="oneTimeCode"
+                  autoComplete="one-time-code"
+                  caretHidden
+                  style={s.hiddenInput}
+                />
+              </Pressable>
 
-                <Pressable
-                  style={[s.primary, memproses && { opacity: 0.6 }]}
-                  onPress={ubahPassword}
-                  disabled={memproses}
-                >
-                  <Text style={s.primaryText}>
-                    {memproses ? "Memproses..." : "Ubah Password"}
-                  </Text>
-                </Pressable>
+              {galat ? <Text style={s.galat}>{galat}</Text> : null}
 
-                <Pressable
-                  style={s.kirimUlang}
-                  onPress={kirimKode}
-                  disabled={sisa > 0 || memproses}
-                  hitSlop={8}
-                >
+              {memeriksa ? (
+                <View style={s.memeriksa}>
+                  <ActivityIndicator size="small" color={GREEN} />
+                  <Text style={s.memeriksaText}>Memeriksa kode...</Text>
+                </View>
+              ) : (
+                <>
+                  <View style={s.timerPill}>
+                    <Ionicons name="time-outline" size={14} color="#6b6b73" />
+                    {sisa > 0 ? (
+                      <Text style={s.timerText}>
+                        Kirim ulang kode dalam{" "}
+                        <Text style={s.timerBold}>{formatWaktu(sisa)}</Text>{" "}
+                        detik
+                      </Text>
+                    ) : (
+                      <Text style={s.timerText}>Belum menerima kode?</Text>
+                    )}
+                  </View>
+
+                  <Pressable
+                    style={s.kirimUlang}
+                    onPress={kirimUlang}
+                    disabled={sisa > 0 || memproses}
+                    hitSlop={8}
+                  >
+                    <Ionicons
+                      name="mail-outline"
+                      size={14}
+                      color={sisa > 0 ? "#a3a8bd" : GREEN}
+                    />
+                    <Text
+                      style={[s.kirimUlangText, sisa > 0 && s.kirimUlangOff]}
+                    >
+                      Kirim ulang via Email
+                    </Text>
+                  </Pressable>
+                </>
+              )}
+
+              <View style={s.note}>
+                <Text style={s.noteText}>
+                  <Text style={s.noteBold}>Jaga Kerahasiaan Akun: </Text>
+                  Jangan berikan 6 digit OTP kepada siapa pun, termasuk admin
+                  atau kurir.
+                </Text>
+              </View>
+            </>
+          )}
+
+          {fase === "baru" && (
+            <View style={s.card}>
+              <Text style={s.title}>Buat Password Baru</Text>
+              <Text style={s.subtitle}>
+                Kode benar. Buat password baru untuk akun {email}.
+              </Text>
+
+              <Text style={s.label}>Password Baru</Text>
+              <Kolom ikon="lock-closed-outline">
+                <TextInput
+                  value={baru}
+                  onChangeText={setBaru}
+                  placeholder="Minimal 8 karakter"
+                  placeholderTextColor="#9299a6"
+                  secureTextEntry={!tampil}
+                  autoCapitalize="none"
+                  autoFocus
+                  style={s.input}
+                />
+                <Pressable onPress={() => setTampil(!tampil)} hitSlop={10}>
                   <Ionicons
-                    name="mail-outline"
-                    size={14}
-                    color={sisa > 0 ? "#a3a8bd" : GREEN}
+                    name={tampil ? "eye-outline" : "eye-off-outline"}
+                    size={20}
+                    color="#65716c"
                   />
-                  <Text style={[s.kirimUlangText, sisa > 0 && { color: "#a3a8bd" }]}>
-                    {sisa > 0 ? `Kirim ulang kode dalam ${sisa} detik` : "Kirim ulang kode"}
-                  </Text>
                 </Pressable>
-              </>
-            )}
-          </View>
+              </Kolom>
 
-          <View style={s.note}>
-            <Text style={s.noteText}>
-              <Text style={s.noteBold}>Jaga Kerahasiaan Akun: </Text>
-              Jangan berikan kode ini kepada siapa pun, termasuk admin atau kurir.
-            </Text>
-          </View>
+              <Text style={[s.label, { marginTop: 16 }]}>
+                Ulangi Password Baru
+              </Text>
+              <Kolom ikon="lock-closed-outline">
+                <TextInput
+                  value={ulang}
+                  onChangeText={setUlang}
+                  placeholder="Ketik ulang password baru"
+                  placeholderTextColor="#9299a6"
+                  secureTextEntry={!tampil}
+                  autoCapitalize="none"
+                  style={s.input}
+                />
+              </Kolom>
+
+              <Pressable
+                style={[s.primary, memproses && { opacity: 0.6 }]}
+                onPress={ubahPassword}
+                disabled={memproses}
+              >
+                <Text style={s.primaryText}>
+                  {memproses ? "Memproses..." : "Ubah Password"}
+                </Text>
+              </Pressable>
+            </View>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -278,12 +435,23 @@ const s = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  back: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
+  back: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   headerTitle: { fontSize: 17, fontWeight: "700", color: "#20283b" },
   content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32 },
   card: { backgroundColor: "white", borderRadius: 14, padding: 16 },
   title: { fontSize: 22, fontWeight: "800", color: "#20283b" },
-  subtitle: { fontSize: 13, color: "#65716c", marginTop: 6, marginBottom: 18, lineHeight: 19 },
+  subtitle: {
+    fontSize: 13,
+    color: "#65716c",
+    marginTop: 6,
+    marginBottom: 14,
+    lineHeight: 19,
+  },
   label: { fontSize: 13, fontWeight: "700", color: "#20283b", marginBottom: 8 },
   field: {
     flexDirection: "row",
@@ -304,15 +472,79 @@ const s = StyleSheet.create({
     marginTop: 22,
   },
   primaryText: { color: "white", fontSize: 15, fontWeight: "700" },
-  kirimUlang: {
+
+  // Fase OTP (disalin dari layar verifikasi)
+  emailPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#f0f1ff",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 46,
+  },
+  emailText: { flex: 1, fontSize: 14, fontWeight: "700", color: "#20283b" },
+  ubah: { flexDirection: "row", alignItems: "center", gap: 4 },
+  ubahText: { fontSize: 12, fontWeight: "700", color: GREEN },
+  otpRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 22,
+    marginBottom: 14,
+    paddingHorizontal: 4,
+  },
+  box: {
+    width: 46,
+    height: 52,
+    borderRadius: 10,
+    backgroundColor: "white",
+    borderWidth: 1.5,
+    borderColor: "transparent",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  boxAktif: { borderColor: GREEN, backgroundColor: "#f4faf6" },
+  boxGalat: { borderColor: "#e53935" },
+  digit: { fontSize: 22, fontWeight: "700", color: "#20283b" },
+  cursor: { width: 2, height: 24, backgroundColor: GREEN, borderRadius: 1 },
+  hiddenInput: { position: "absolute", width: 1, height: 1, opacity: 0 },
+  galat: {
+    color: "#e53935",
+    fontSize: 12,
+    textAlign: "center",
+    marginBottom: 12,
+  },
+  memeriksa: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    marginTop: 16,
+    gap: 8,
+    marginVertical: 12,
   },
-  kirimUlangText: { fontSize: 13, fontWeight: "700", color: GREEN },
-  note: { marginTop: 16, paddingHorizontal: 4 },
-  noteText: { fontSize: 12, color: "#65716c", lineHeight: 18 },
+  memeriksaText: { fontSize: 13, color: "#65716c" },
+  timerPill: {
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#f0f1ff",
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  timerText: { fontSize: 12, color: "#55555d" },
+  timerBold: { fontWeight: "800", color: "#20283b" },
+  kirimUlang: {
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 12,
+    marginBottom: 20,
+  },
+  kirimUlangText: { fontSize: 12, fontWeight: "700", color: GREEN },
+  kirimUlangOff: { color: "#a3a8bd" },
+  note: { backgroundColor: "#f0f1ff", borderRadius: 12, padding: 14 },
+  noteText: { fontSize: 12, color: "#55555d", lineHeight: 18 },
   noteBold: { fontWeight: "800", color: "#20283b" },
 });

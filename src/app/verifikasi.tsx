@@ -2,24 +2,24 @@ import { useSesi } from "@/context/sesi";
 import { ApiError } from "@/services/api";
 import { lokasiAwalStore } from "@/services/lokasiawalstore";
 import {
-    DETIK_KIRIM_ULANG,
-    otpService,
-    PANJANG_OTP,
+  DETIK_KIRIM_ULANG,
+  otpService,
+  PANJANG_OTP,
 } from "@/services/otpservice";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { popup } from "@/components/ui/popup";
 import {
-    ActivityIndicator,
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -64,7 +64,6 @@ export default function VerifikasiScreen() {
           "Kode salah atau sudah kedaluwarsa. Periksa kembali kode di email kamu.",
         );
         setKode("");
-        inputRef.current?.focus();
         return;
       }
       // OTP benar -> simpan token. Akun jadi aktif setelah detail alamat disimpan.
@@ -99,11 +98,11 @@ export default function VerifikasiScreen() {
   };
 
   const ubahKode = (teks: string) => {
+    if (memeriksa) return; // abaikan ketikan saat kode sedang dicek
     const bersih = teks.replace(/\D/g, "").slice(0, PANJANG_OTP);
     setKode(bersih);
     setGalat("");
     if (bersih.length === PANJANG_OTP) {
-      inputRef.current?.blur();
       verifikasi(bersih);
     }
   };
@@ -200,7 +199,6 @@ export default function VerifikasiScreen() {
               keyboardType="number-pad"
               maxLength={PANJANG_OTP}
               autoFocus
-              editable={!memeriksa}
               textContentType="oneTimeCode"
               autoComplete="one-time-code"
               caretHidden

@@ -31,7 +31,7 @@ export default function Beranda() {
   const alamatHeader = memuat
     ? TEKS.header.memuat
     : terpilih
-      ? terpilih.jalan
+      ? terpilih.alamatLengkap ?? terpilih.jalan
       : TEKS.header.kosong;
 
   return (
