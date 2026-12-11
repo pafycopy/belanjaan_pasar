@@ -12,6 +12,9 @@ type Props = {
   onKonfirmasi: () => void;
   // Tombol melayang (mis. "lokasi saya"): tampil di tengah, tepat di atas kartu putih
   aksiMengambang?: ReactNode;
+  children?: ReactNode; // keterangan pasar & jarak, tampil di antara alamat dan tombol
+  labelKonfirmasi?: string;
+  konfirmasiNonaktif?: boolean;
 };
 
 // Kartu di bawah peta: alamat titik pin + tombol konfirmasi
@@ -20,6 +23,9 @@ export default function PinCard({
   mencari,
   onKonfirmasi,
   aksiMengambang,
+  children,
+  labelKonfirmasi,
+  konfirmasiNonaktif,
 }: Props) {
   const insets = useSafeAreaInsets();
 
@@ -44,10 +50,11 @@ export default function PinCard({
             {teks}
           </Text>
         </View>
+        {children}
         <Button
-          label={TEKS.pinpoint.konfirmasi}
+          label={labelKonfirmasi ?? TEKS.pinpoint.konfirmasi}
           onPress={onKonfirmasi}
-          disabled={mencari}
+          disabled={mencari || konfirmasiNonaktif}
         />
       </View>
     </View>

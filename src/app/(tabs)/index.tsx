@@ -1,9 +1,9 @@
-import { ScrollView, View, Text, StyleSheet } from "react-native";
+import { ScrollView, View, Text, StyleSheet, Linking } from "react-native";
 import { useRouter } from "expo-router";
 import { colors } from "@/theme";
 import HeaderAddress from "@/components/beranda/headeraddress";
 import SearchBar from "@/components/beranda/searchbar";
-import PromoCarousel from "@/components/beranda/promocarousel";
+import PromoCarousel, { type Promo } from "@/components/beranda/promocarousel";
 import KiosStatusCard from "@/components/beranda/kiosstatuscard";
 import MenuGrid, { MenuItem } from "@/components/beranda/menugrid";
 import KartuProduk from "@/components/produk/kartuproduk";
@@ -12,7 +12,8 @@ import { useKatalog } from "@/context/katalog";
 import { useAlamat } from "@/context/alamat";
 import { useFavorit } from "@/context/favorit";
 import { useKeranjang } from "@/context/keranjang";
-import { JAM_KIOS, menuItems, promos } from "@/data/beranda";
+import { useBanner } from "@/hooks/usebanner";
+import { JAM_KIOS, menuItems } from "@/data/beranda";
 import { JUMLAH_NOTIFIKASI_BARU } from "@/data/notifikasi";
 import { TEKS } from "@/data/teks";
 
@@ -21,7 +22,35 @@ export default function Beranda() {
   const { terpilih, memuat } = useAlamat();
   const { jumlahBaris } = useKeranjang();
   const { isFavorit, toggle } = useFavorit();
-  const { produk: daftarProduk, status, pesanGalat, muatUlang } = useKatalog();
+  const {
+    produk: daftarProduk,
+    pasar,
+    status,
+    pesanGalat,
+    muatUlang,
+  } = useKatalog();
+  const banner = useBanner(pasar?.id);
+
+  const promoBanner: Promo[] = banner.map((b) => ({
+    id: b.id,
+    tag: "",
+    title: b.judul,
+    description: "",
+    image: b.gambar,
+    hanyaGambar: true,
+  }));
+
+  const bukaBanner = (promo: Promo) => {
+    const b = banner.find((x) => x.id === promo.id);
+    if (!b?.nilai) return;
+    if (b.tujuan === "product") {
+      router.push({ pathname: "/produk/[id]", params: { id: b.nilai } });
+    } else if (b.tujuan === "category") {
+      router.push({ pathname: "/produk", params: { kategori: b.nilai } });
+    } else if (b.tujuan === "url") {
+      void Linking.openURL(b.nilai);
+    }
+  };
 
   const menu: MenuItem[] = menuItems.map(({ href, ...item }) => ({
     ...item,
@@ -31,7 +60,7 @@ export default function Beranda() {
   const alamatHeader = memuat
     ? TEKS.header.memuat
     : terpilih
-      ? terpilih.alamatLengkap ?? terpilih.jalan
+      ? (terpilih.alamatLengkap ?? terpilih.jalan)
       : TEKS.header.kosong;
 
   return (
@@ -50,10 +79,20 @@ export default function Beranda() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.searchWrap}>
-          <SearchBar placeholder={TEKS.beranda.cari} onPress={() => router.push("/search")} />
+          <SearchBar
+            placeholder={TEKS.beranda.cari}
+            onPress={() => router.push("/search")}
+          />
         </View>
 
-        <PromoCarousel promos={promos} style={styles.promo} cardHeight={170} />
+        {promoBanner.length > 0 ? (
+          <PromoCarousel
+            promos={promoBanner}
+            onPressPromo={bukaBanner}
+            style={styles.promo}
+            cardHeight={170}
+          />
+        ) : null}
 
         <View style={styles.kiosWrap}>
           <KiosStatusCard openAt={JAM_KIOS.buka} closeAt={JAM_KIOS.tutup} />
@@ -69,7 +108,11 @@ export default function Beranda() {
           </View>
 
           {daftarProduk.length === 0 ? (
-            <KatalogState galat={status === "galat"} pesan={pesanGalat} onUlang={muatUlang} />
+            <KatalogState
+              galat={status === "galat"}
+              pesan={pesanGalat}
+              onUlang={muatUlang}
+            />
           ) : null}
 
           <View style={styles.productGrid}>

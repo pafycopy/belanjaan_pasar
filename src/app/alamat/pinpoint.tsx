@@ -11,6 +11,10 @@ import ScreenState from "@/components/ui/screenstate";
 import RoundIconButton from "@/components/ui/roundiconbutton";
 import PinMarker from "@/components/alamat/pinmarker";
 import PinCard from "@/components/alamat/pincard";
+import PanelPasar, { labelKonfirmasi } from "@/components/alamat/panelpasar";
+import { useCekPasar } from "@/hooks/usecekpasar";
+import { Pressable } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
 type Params = {
   id?: string;
@@ -18,6 +22,7 @@ type Params = {
   lat?: string;
   lng?: string;
   dariDetail?: string;
+  pasarId?: string; // pasar yang sedang dipilih di formulir (dipertahankan bila masih melayani)
 };
 
 /* ---------- pembungkus: tunggu data siap ---------- */
@@ -39,7 +44,7 @@ export default function Pinpoint() {
 
 function Peta({ existing }: { existing?: Alamat }) {
   const router = useRouter();
-  const { gps, lat, lng, dariDetail } = useLocalSearchParams<Params>();
+  const { gps, lat, lng, dariDetail, pasarId } = useLocalSearchParams<Params>();
 
   const cameraRef = useRef<Mapbox.Camera>(null);
   const peta = usePinpoint({
@@ -47,6 +52,11 @@ function Peta({ existing }: { existing?: Alamat }) {
     existing,
     titikPencarian: parseKoordinat(lat, lng),
     bukaDiGps: gps === "1",
+  });
+
+  // Cek pasar & jangkauan setiap pin berhenti digeser (sama seperti layar lokasi-awal)
+  const cek = useCekPasar(peta.titik, {
+    pilihanAwal: pasarId ? Number(pasarId) : existing?.pasarId,
   });
 
   return (
@@ -62,9 +72,22 @@ function Peta({ existing }: { existing?: Alamat }) {
       >
         <Mapbox.Camera ref={cameraRef} defaultSettings={peta.kameraAwal} />
         {peta.adaIzin && <Mapbox.LocationPuck puckBearingEnabled={false} />}
-      </Mapbox.MapView>
 
-      {/* sisanya (PinMarker, RoundIconButton, PinCard) tetap sama */}
+        {cek.hasil?.pasar.map((p) => (
+          <Mapbox.MarkerView
+            key={p.id}
+            id={`pasar-${p.id}`}
+            coordinate={[p.longitude, p.latitude]}
+            anchor={{ x: 0.5, y: 1 }}
+          >
+            <Pressable onPress={() => cek.setPasarId(p.id)} hitSlop={8}>
+              <View style={[styles.pasarPin, p.id === cek.pasarId && styles.pasarPinAktif]}>
+                <Ionicons name="storefront" size={16} color="white" />
+              </View>
+            </Pressable>
+          </Mapbox.MarkerView>
+        ))}
+      </Mapbox.MapView>
 
       <PinMarker />
 
@@ -78,20 +101,36 @@ function Peta({ existing }: { existing?: Alamat }) {
             onPress={peta.pakaiLokasiSaya}
           />
         }
+        labelKonfirmasi={labelKonfirmasi(cek, peta.mencari, "Konfirmasi Lokasi")}
+        konfirmasiNonaktif={!cek.bisaLanjut}
         onKonfirmasi={() => {
+          // Di luar jangkauan / pasar belum dipilih: alamat tidak boleh ditambahkan
+          if (!cek.dipilih || !cek.bisaLanjut) return;
           const tujuan = {
             pathname: "/alamat/detail" as const,
-            params: peta.paramsLanjut(),
+            params: {
+              ...peta.paramsLanjut(),
+              pasarId: String(cek.dipilih.id),
+              pasarNama: cek.dipilih.nama,
+              jarakKm: String(cek.dipilih.jarakKm),
+            },
           };
           // Dari formulir: kembali ke formulir yang sama (isian lain tidak hilang)
           if (dariDetail === "1") router.dismissTo(tujuan);
           else router.push(tujuan);
         }}
-      />
+      >
+        <PanelPasar cek={cek} />
+      </PinCard>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
+  pasarPin: {
+    width: 32, height: 32, borderRadius: 16, backgroundColor: "#F59E0B",
+    alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "white",
+  },
+  pasarPinAktif: { backgroundColor: colors.primary },
 });

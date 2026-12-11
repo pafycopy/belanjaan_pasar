@@ -1,6 +1,12 @@
-import { useMemo, useState } from "react";
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useMemo, useState, useEffect } from "react";
+import {
+  FlatList,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import HeaderAddress from "@/components/beranda/headeraddress";
 import { useAlamat } from "@/context/alamat";
 import { usePesanan } from "@/context/pesanan";
@@ -10,7 +16,9 @@ import JudulSeksi from "@/components/ui/judulseksi";
 import ChipGroup from "@/components/ui/chipgroup";
 import ScreenState from "@/components/ui/screenstate";
 import PromoHariIni from "@/components/produk/promohariini";
-import KartuProduk, { LEBAR_KARTU_GESER } from "@/components/produk/kartuproduk";
+import KartuProduk, {
+  LEBAR_KARTU_GESER,
+} from "@/components/produk/kartuproduk";
 import KatalogState from "@/components/produk/katalogstate";
 import { useKatalog } from "@/context/katalog";
 import { useKeranjang } from "@/context/keranjang";
@@ -30,29 +38,46 @@ export default function ProdukScreen() {
   const alamatHeader = memuat
     ? TEKS.header.memuat
     : terpilih
-      ? terpilih.alamatLengkap ?? terpilih.jalan
+      ? (terpilih.alamatLengkap ?? terpilih.jalan)
       : TEKS.header.kosong;
 
   const router = useRouter();
   const { jumlahBaris } = useKeranjang();
   const { pesanan } = usePesanan();
   const { isFavorit, toggle } = useFavorit();
-  const { produk: daftarProduk, kategori: daftarKategori, status, pesanGalat, muatUlang } = useKatalog();
+  const {
+    produk: daftarProduk,
+    kategori: daftarKategori,
+    status,
+    pesanGalat,
+    muatUlang,
+  } = useKatalog();
 
   const [kategori, setKategori] = useState(KATEGORI_PRODUK_SEMUA);
+  const { kategori: kategoriDariBanner } = useLocalSearchParams<{
+    kategori?: string;
+  }>();
+
+  // Tab tetap hidup saat pindah tab, jadi param baru harus ditangkap lewat effect.
+  useEffect(() => {
+    if (kategoriDariBanner) setKategori(String(kategoriDariBanner));
+  }, [kategoriDariBanner]);
 
   // Semua produk katalog tetap ditampilkan; produk dengan penjualan tertinggi
   // dalam 30 hari terakhir ditempatkan lebih dahulu.
   const produkTerlaris = useMemo(
     () => urutkanProdukTerlaris(daftarProduk, pesanan),
-    [daftarProduk, pesanan]
+    [daftarProduk, pesanan],
   );
 
-  const produkPromo = useMemo(() => daftarProduk.filter(adaPromo), [daftarProduk]);
+  const produkPromo = useMemo(
+    () => daftarProduk.filter(adaPromo),
+    [daftarProduk],
+  );
 
   const daftar = useMemo(
     () => saringProduk(daftarProduk, "", kategori),
-    [daftarProduk, kategori]
+    [daftarProduk, kategori],
   );
 
   const keDetail = (id: string) =>
@@ -69,7 +94,10 @@ export default function ProdukScreen() {
         onPressNotification={() => router.push("/notifikasi")}
       />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
         <View style={styles.searchWrap}>
           <Pressable
             onPress={() => router.push("/search")}
@@ -89,25 +117,25 @@ export default function ProdukScreen() {
         </View>
 
         {produkTerlaris.length > 0 ? (
-        <View style={styles.seksi}>
-          <JudulSeksi judul={JUDUL_PRODUK_TERLARIS} />
-          <FlatList
-            horizontal
-            data={produkTerlaris}
-            keyExtractor={(produk) => produk.id}
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.produkTerlarisList}
-            renderItem={({ item }) => (
-              <KartuProduk
-                produk={item}
-                style={styles.kartuGeser}
-                favorit={isFavorit(item.id)}
-                onToggleFavorit={() => void toggle(item.id)}
-                onPress={() => keDetail(item.id)}
-              />
-            )}
-          />
-        </View>
+          <View style={styles.seksi}>
+            <JudulSeksi judul={JUDUL_PRODUK_TERLARIS} />
+            <FlatList
+              horizontal
+              data={produkTerlaris}
+              keyExtractor={(produk) => produk.id}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.produkTerlarisList}
+              renderItem={({ item }) => (
+                <KartuProduk
+                  produk={item}
+                  style={styles.kartuGeser}
+                  favorit={isFavorit(item.id)}
+                  onToggleFavorit={() => void toggle(item.id)}
+                  onPress={() => keDetail(item.id)}
+                />
+              )}
+            />
+          </View>
         ) : null}
 
         {produkPromo.length > 0 ? (
@@ -123,7 +151,12 @@ export default function ProdukScreen() {
         ) : null}
 
         <View style={styles.filters}>
-          <ChipGroup items={daftarKategori} selectedId={kategori} onSelect={setKategori} scroll />
+          <ChipGroup
+            items={daftarKategori}
+            selectedId={kategori}
+            onSelect={setKategori}
+            scroll
+          />
         </View>
 
         {daftar.length > 0 ? (
@@ -141,7 +174,11 @@ export default function ProdukScreen() {
         ) : status === "siap" ? (
           <ScreenState message={T.kosong} />
         ) : (
-          <KatalogState galat={status === "galat"} pesan={pesanGalat} onUlang={muatUlang} />
+          <KatalogState
+            galat={status === "galat"}
+            pesan={pesanGalat}
+            onUlang={muatUlang}
+          />
         )}
       </ScrollView>
     </View>
@@ -151,9 +188,17 @@ export default function ProdukScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingBottom: spacing.xl },
-  searchWrap: { paddingHorizontal: 14, paddingTop: spacing.xl, marginTop: spacing.sm },
+  searchWrap: {
+    paddingHorizontal: 14,
+    paddingTop: spacing.xl,
+    marginTop: spacing.sm,
+  },
   seksi: { marginTop: spacing.lg },
-  produkTerlarisList: { paddingHorizontal: 14, gap: 10, alignItems: "flex-start" },
+  produkTerlarisList: {
+    paddingHorizontal: 14,
+    gap: 10,
+    alignItems: "flex-start",
+  },
   kartuGeser: { width: LEBAR_KARTU_GESER, marginBottom: 0 },
   filters: { marginTop: spacing.lg },
   grid: {
