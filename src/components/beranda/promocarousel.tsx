@@ -17,22 +17,23 @@ import { alpha, colors, fontSize, radius, spacing } from "@/theme";
 
 export type Promo = {
   id: string;
-  tag: string;          // contoh: "PROMO UTAMA HARI INI"
-  until?: string;       // contoh: "s/d 10.00 WIB"
-  title: string;        // contoh: "BOCIN"
-  subtitle?: string;    // contoh: "(Beli Obral Cuan!)"
+  tag: string; // contoh: "PROMO UTAMA HARI INI"
+  until?: string; // contoh: "s/d 10.00 WIB"
+  title: string; // contoh: "BOCIN"
+  subtitle?: string; // contoh: "(Beli Obral Cuan!)"
   description: string;
   image?: ImageSourcePropType; // gambar latar (opsional)
+  hanyaGambar?: boolean;
 };
 
 type Props = {
   promos?: Promo[];
   onPressPromo?: (promo: Promo) => void;
-  autoPlay?: boolean;                // bergeser otomatis (bawaan: aktif)
-  cardHeight?: number;               // tinggi semua kartu
-  interval?: number;                 // jeda antar geseran, milidetik
-  style?: StyleProp<ViewStyle>;      // gaya pembungkus
-  cardStyle?: StyleProp<ViewStyle>;  // gaya tiap kartu
+  autoPlay?: boolean; // bergeser otomatis (bawaan: aktif)
+  cardHeight?: number; // tinggi semua kartu
+  interval?: number; // jeda antar geseran, milidetik
+  style?: StyleProp<ViewStyle>; // gaya pembungkus
+  cardStyle?: StyleProp<ViewStyle>; // gaya tiap kartu
 };
 
 export default function PromoCarousel({
@@ -89,7 +90,13 @@ export default function PromoCarousel({
             <View style={{ width, paddingHorizontal: spacing.lg }}>
               <Pressable
                 onPress={() => onPressPromo?.(item)}
-                style={[styles.card, { height: cardHeight }, cardStyle]}
+                style={[
+                  styles.card,
+                  item.hanyaGambar
+                    ? styles.kartuGambar
+                    : { height: cardHeight },
+                  cardStyle,
+                ]}
               >
                 {item.image ? (
                   <>
@@ -98,11 +105,15 @@ export default function PromoCarousel({
                       resizeMode="cover"
                       style={StyleSheet.absoluteFill}
                     />
-                    <View style={[StyleSheet.absoluteFill, styles.overlay]} />
+                    {item.hanyaGambar ? null : (
+                      <View style={[StyleSheet.absoluteFill, styles.overlay]} />
+                    )}
                   </>
                 ) : null}
 
-                <View style={styles.content}>
+                <View
+                  style={[styles.content, item.hanyaGambar && styles.sembunyi]}
+                >
                   <View style={styles.topRow}>
                     <View style={styles.tag}>
                       <Ionicons name="flash" size={12} color={colors.white} />
@@ -110,7 +121,11 @@ export default function PromoCarousel({
                     </View>
                     {item.until ? (
                       <View style={styles.timer}>
-                        <Ionicons name="alarm-outline" size={13} color={colors.white} />
+                        <Ionicons
+                          name="alarm-outline"
+                          size={13}
+                          color={colors.white}
+                        />
                         <Text style={styles.timerText}>{item.until}</Text>
                       </View>
                     ) : null}
@@ -119,7 +134,7 @@ export default function PromoCarousel({
                   <Text style={styles.title}>
                     {item.title}
                     {item.subtitle ? (
-                      <Text style={styles.subtitle}>  {item.subtitle}</Text>
+                      <Text style={styles.subtitle}> {item.subtitle}</Text>
                     ) : null}
                   </Text>
                   <Text style={styles.description}>{item.description}</Text>
@@ -134,7 +149,10 @@ export default function PromoCarousel({
       {daftarPromo.length > 1 ? (
         <View pointerEvents="none" style={styles.dots}>
           {daftarPromo.map((p, i) => (
-            <View key={p.id} style={[styles.dot, i === index && styles.dotActive]} />
+            <View
+              key={p.id}
+              style={[styles.dot, i === index && styles.dotActive]}
+            />
           ))}
         </View>
       ) : null}
@@ -152,6 +170,8 @@ const styles = StyleSheet.create({
   },
   overlay: { backgroundColor: alpha.black45 },
   content: { gap: spacing.sm },
+  sembunyi: { display: "none" },
+  kartuGambar: { aspectRatio: 2, padding: 0, paddingBottom: 0 },
   topRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -178,8 +198,16 @@ const styles = StyleSheet.create({
   },
   timerText: { color: colors.white, fontSize: fontSize.xxs, fontWeight: "600" },
   title: { color: colors.white, fontSize: fontSize.display, fontWeight: "800" },
-  subtitle: { fontSize: fontSize.lg, fontWeight: "600", color: colors.promoSubtitle },
-  description: { color: colors.primarySoft, fontSize: fontSize.sm, lineHeight: 17 },
+  subtitle: {
+    fontSize: fontSize.lg,
+    fontWeight: "600",
+    color: colors.promoSubtitle,
+  },
+  description: {
+    color: colors.primarySoft,
+    fontSize: fontSize.sm,
+    lineHeight: 17,
+  },
   dots: {
     position: "absolute",
     bottom: 10,

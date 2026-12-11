@@ -1,6 +1,8 @@
 import ConfirmDialog from "@/components/alamat/confirmdialog";
 import PatokanCard from "@/components/alamat/patokancard";
 import PetaMini from "@/components/alamat/petamini";
+import PasarSheet from "@/components/alamat/pasarsheet";
+import { useCekPasar } from "@/hooks/usecekpasar";
 import WilayahSheet from "@/components/alamat/wilayahsheet";
 import Button from "@/components/ui/button";
 import ChipGroup from "@/components/ui/chipgroup";
@@ -116,6 +118,32 @@ function Form({
   const [sheetTerbuka, setSheetTerbuka] = useState(false);
   const [konfirmasiHapus, setKonfirmasiHapus] = useState(false);
   const [menyimpan, setMenyimpan] = useState(false);
+  const [pasarTerbuka, setPasarTerbuka] = useState(false);
+
+  // Pasar yang melayani titik ini: pilihan dari peta > pasar alamat tersimpan > yang terdekat
+  const cek = useCekPasar(
+    { latitude, longitude },
+    {
+      pilihanAwal: params.pasarId ? Number(params.pasarId) : existing?.pasarId,
+      terdekatBilaBelumPilih: true,
+    },
+  );
+  const banyakPasar = (cek.hasil?.pasar.length ?? 0) > 1;
+
+  // Ganti pasar: beri peringatan dulu karena jarak, barang, dan harga bisa berbeda
+  const pilihPasar = (p: { id: number; nama: string }) => {
+    setPasarTerbuka(false);
+    if (p.id === cek.pasarId) return;
+    popup.alert(
+      "Ganti pasar?",
+      `Jarak, barang, dan harga di ${p.nama} dapat berbeda dengan ${cek.dipilih?.nama ?? "pasar sebelumnya"}.`,
+      [
+        { text: "Batal", style: "cancel" },
+        { text: "Ya, Ganti", onPress: () => cek.setPasarId(p.id) },
+      ],
+      { jenis: "peringatan" },
+    );
+  };
 
   const pakaiKustom = kategoriId === KATEGORI_LAINNYA.id;
 
@@ -140,6 +168,7 @@ function Form({
         lat: String(latitude),
         lng: String(longitude),
         dariDetail: "1",
+        ...(cek.pasarId != null ? { pasarId: String(cek.pasarId) } : {}),
       },
     });
 
@@ -154,9 +183,9 @@ function Form({
     setMenyimpan(true);
     try {
       // Jangkauan ditentukan backend (jarak tempuh), bukan dihitung di app
-      let cek: HasilCekLokasi;
+      let hasilCek: HasilCekLokasi;
       try {
-        cek = await cekLokasi({ latitude, longitude });
+        hasilCek = await cekLokasi({ latitude, longitude });
       } catch {
         popup.alert(
           "Gagal memeriksa lokasi",
@@ -164,21 +193,21 @@ function Form({
         );
         return;
       }
-      if (!cek.dalamJangkauan) {
+      if (!hasilCek.dalamJangkauan) {
         popup.alert(
           "Lokasi Anda berada di luar jangkauan kami",
-          `Layanan kami hanya sampai ${formatKm(cek.batasKm)} km jarak tempuh dari pasar. Pindahkan titik ke lokasi yang lebih dekat.`,
+          `Layanan kami hanya sampai ${formatKm(hasilCek.batasKm)} km jarak tempuh dari pasar. Pindahkan titik ke lokasi yang lebih dekat.`,
         );
         return;
       }
 
-      // Pasar: pilihan dari layar cek lokasi bila masih berlaku, lalu yang tersimpan di alamat ini,
+      // Pasar: pilihan di dropdown bila masih berlaku, lalu yang tersimpan di alamat ini,
       // lalu satu-satunya pasar, terakhir yang terdekat.
       const pasar =
-        cek.pasar.find((p) => String(p.id) === params.pasarId) ??
-        cek.pasar.find((p) => p.id === existing?.pasarId) ??
-        cek.pasar.find((p) => p.id === cek.pasarOtomatisId) ??
-        cek.pasar[0];
+        hasilCek.pasar.find((p) => p.id === cek.pasarId) ??
+        hasilCek.pasar.find((p) => p.id === existing?.pasarId) ??
+        hasilCek.pasar.find((p) => p.id === hasilCek.pasarOtomatisId) ??
+        hasilCek.pasar[0];
 
       await simpan(
         keAlamatInput({
@@ -240,6 +269,35 @@ function Form({
             latitude={latitude}
             longitude={longitude}
             onPress={keUbahTitik}
+          />
+        </FormField>
+
+        <FormField label="Pasar yang Melayani" error={cek.galat ?? undefined}>
+          <PickerRow
+            icon="storefront-outline"
+            title={
+              cek.dipilih
+                ? cek.dipilih.nama
+                : cek.memeriksa
+                  ? "Memeriksa pasar..."
+                  : undefined
+            }
+            subtitle={
+              cek.dipilih
+                ? `${formatKm(cek.dipilih.jarakKm)} km jarak tempuh${
+                    cek.dipilih.durasiMenit ? ` • ±${cek.dipilih.durasiMenit} menit` : ""
+                  }${banyakPasar ? " • ketuk untuk ganti" : ""}`
+                : undefined
+            }
+            placeholder={
+              cek.hasil && !cek.hasil.dalamJangkauan
+                ? "Titik di luar jangkauan, pindahkan pin"
+                : "Pasar belum tersedia"
+            }
+            invalid={!!cek.hasil && !cek.hasil.dalamJangkauan}
+            onPress={() => {
+              if (banyakPasar) setPasarTerbuka(true);
+            }}
           />
         </FormField>
 
@@ -338,6 +396,15 @@ function Form({
             setSheetTerbuka(false);
           }}
           onTutup={() => setSheetTerbuka(false)}
+        />
+      ) : null}
+
+      {pasarTerbuka && cek.hasil ? (
+        <PasarSheet
+          pasar={cek.hasil.pasar}
+          terpilihId={cek.pasarId}
+          onPilih={pilihPasar}
+          onTutup={() => setPasarTerbuka(false)}
         />
       ) : null}
 
