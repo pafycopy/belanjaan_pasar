@@ -33,7 +33,7 @@ export function nilaiAwalForm(
     .join(", ");
   return {
     namaPenerima: existing?.namaPenerima ?? "",
-    // `||` (bukan `??`): hasil geocode kosong tidak boleh menimpa isian yang sudah ada
+    noHp: existing?.noHp ?? "",
     jalan: dariPeta.jalan || jalanLama,
     kelurahan: dariPeta.kelurahan || existing?.kelurahan || "",
     patokan: existing?.patokan ?? "",
@@ -57,7 +57,6 @@ export function keAlamatInput(p: {
   kategoriId: string;
   latitude: number;
   longitude: number;
-  noHp?: string;
   jarakKm?: number;
   pasarId?: number;
 }): AlamatInput {
@@ -65,7 +64,7 @@ export function keAlamatInput(p: {
   return {
     kategori: labelKategori(p.kategoriId, n.kategoriKustom),
     namaPenerima: n.namaPenerima.trim(),
-    noHp: p.noHp,
+    noHp: n.noHp.trim(),
     jalan: n.jalan.trim(),
     kelurahan: n.kelurahan.trim() || undefined,
     wilayah: n.wilayah.trim(),

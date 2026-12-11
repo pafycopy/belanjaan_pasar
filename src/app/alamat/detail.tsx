@@ -41,7 +41,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  StyleSheet
+  StyleSheet,
 } from "react-native";
 
 type Params = {
@@ -186,7 +186,6 @@ function Form({
           kategoriId,
           latitude,
           longitude,
-          noHp: existing?.noHp,
           jarakKm: pasar.jarakKm,
           pasarId: pasar.id,
         }),
@@ -266,6 +265,13 @@ function Form({
           value={nilai.namaPenerima}
           onChangeText={(v) => form.ubah("namaPenerima", v)}
           error={errors.namaPenerima}
+        />
+
+        <TextField
+          field={FIELD_ALAMAT.noHp}
+          value={nilai.noHp}
+          onChangeText={(v) => form.ubah("noHp", v.replace(/[^\d+]/g, ""))}
+          error={errors.noHp}
         />
 
         <TextField

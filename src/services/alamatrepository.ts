@@ -35,6 +35,7 @@ type AlamatApi = {
   latitude: number;
   longitude: number;
   market_id: number | null;
+  market_name: string | null;
   distance_km: number | null;
   is_default: boolean;
 };
@@ -45,7 +46,6 @@ function dariApi(a: AlamatApi): Alamat {
     kategori: a.label,
     namaPenerima: a.recipient_name,
     noHp: a.recipient_phone ?? undefined,
-    // Alamat lama (sebelum dipecah per kolom) hanya punya teks gabungan
     jalan: a.street_address ?? a.full_address,
     alamatLengkap: a.full_address,
     kelurahan: a.kelurahan ?? undefined,
@@ -57,6 +57,7 @@ function dariApi(a: AlamatApi): Alamat {
     longitude: a.longitude,
     jarakKm: a.distance_km ?? undefined,
     pasarId: a.market_id ?? undefined,
+    pasarNama: a.market_name ?? undefined,
     isUtama: a.is_default,
   };
 }
