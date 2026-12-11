@@ -8,7 +8,7 @@ import { authService } from "@/services/authservice";
 import { ambilIdTokenGoogle } from "@/services/googleservice";
 import { keBeranda } from "@/utils/navigasi";
 
-export function useMasukGoogle() {
+export function useMasukGoogle(mode: "login" | "register" = "login") {
   const router = useRouter();
   const { simpanToken, setMasuk } = useSesi();
   const { muatUlang } = useAlamat();
@@ -21,7 +21,7 @@ export function useMasukGoogle() {
       const idToken = await ambilIdTokenGoogle();
       if (!idToken) return; // pengguna membatalkan pemilih akun
 
-      const { token } = await authService.google(idToken);
+      const { token } = await authService.google(idToken, mode);
       await simpanToken(token);
 
       // Sama seperti login biasa: alamat tersimpan di server, kalau sudah ada tidak perlu isi ulang
@@ -34,6 +34,18 @@ export function useMasukGoogle() {
       router.push({ pathname: "/lokasi-awal", params: { lanjut: "login" } });
     } catch (error) {
       if (__DEV__) console.warn("Google sign-in:", error);
+      if (error instanceof ApiError && error.kode === "ACCOUNT_EXISTS") {
+        popup.alert(
+          "Akun sudah terdaftar",
+          "Akun Google ini sudah punya akun Belanjaan Pasar. Silakan masuk dengan akun tersebut.",
+          [
+            { text: "Batal", style: "cancel" },
+            { text: "Masuk", onPress: () => router.replace("/login") },
+          ],
+          { jenis: "peringatan" },
+        );
+        return;
+      }
       popup.alert(
         "Gagal masuk dengan Google",
         error instanceof ApiError

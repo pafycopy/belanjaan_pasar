@@ -27,9 +27,15 @@ export const authService = {
     return { token: res.token };
   },
 
-    /** Masuk/daftar lewat Google. idToken dari Google Sign-In native; backend yang memverifikasinya. */
-  async google(idToken: string): Promise<{ token: string; baru: boolean }> {
-    const res = await kirimJson<ResponsGoogle>("/api/customer/google", { id_token: idToken });
+  /** Masuk/daftar lewat Google. mode "register" ditolak backend (ACCOUNT_EXISTS) bila akun sudah terdaftar. */
+  async google(
+    idToken: string,
+    mode: "login" | "register" = "login",
+  ): Promise<{ token: string; baru: boolean }> {
+    const res = await kirimJson<ResponsGoogle>("/api/customer/google", {
+      id_token: idToken,
+      mode,
+    });
     return { token: res.token, baru: res.is_new };
   },
 };

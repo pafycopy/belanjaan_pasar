@@ -127,7 +127,7 @@ export default function RegisterScreen() {
   const [agree, setAgree] = useState(false);
   const [mengirim, setMengirim] = useState(false);
   const [fokus, setFokus] = useState<string | null>(null);
-  const { masukGoogle, memprosesGoogle } = useMasukGoogle();
+  const { masukGoogle, memprosesGoogle } = useMasukGoogle("register");
 
   // Daftar wajib diawali cek lokasi. Bila datanya hilang, kembali ke layar cek lokasi.
   useEffect(() => {
