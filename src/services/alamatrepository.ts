@@ -47,6 +47,7 @@ function dariApi(a: AlamatApi): Alamat {
     noHp: a.recipient_phone ?? undefined,
     // Alamat lama (sebelum dipecah per kolom) hanya punya teks gabungan
     jalan: a.street_address ?? a.full_address,
+    alamatLengkap: a.full_address,
     kelurahan: a.kelurahan ?? undefined,
     wilayah: a.kecamatan ?? "",
     kota: a.city ?? undefined,

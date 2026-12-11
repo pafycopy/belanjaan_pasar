@@ -121,7 +121,6 @@ export default function LupaPasswordScreen() {
           "Kode salah atau sudah kedaluwarsa. Periksa kembali kode di email kamu.",
         );
         setKode("");
-        inputRef.current?.focus();
         return;
       }
       setFase("baru");
@@ -139,11 +138,11 @@ export default function LupaPasswordScreen() {
   };
 
   const ubahKode = (teks: string) => {
+    if (memeriksa) return; // abaikan ketikan saat kode sedang dicek
     const bersih = teks.replace(/\D/g, "").slice(0, PANJANG_OTP);
     setKode(bersih);
     setGalat("");
     if (bersih.length === PANJANG_OTP) {
-      inputRef.current?.blur();
       periksaKode(bersih);
     }
   };
@@ -307,7 +306,6 @@ export default function LupaPasswordScreen() {
                   keyboardType="number-pad"
                   maxLength={PANJANG_OTP}
                   autoFocus
-                  editable={!memeriksa}
                   textContentType="oneTimeCode"
                   autoComplete="one-time-code"
                   caretHidden

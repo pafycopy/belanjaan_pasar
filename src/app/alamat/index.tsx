@@ -58,31 +58,6 @@ export default function PilihLokasi() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        <SearchField
-          value={cari}
-          onChangeText={setCari}
-          onSubmit={cariLokasi}
-          placeholder={TEKS.daftar.cariPlaceholder}
-          loading={mencari}
-        />
-
-        <View style={styles.row}>
-          <Button
-            label={TEKS.daftar.pilihTitik}
-            variant="light"
-            size="sm"
-            onPress={keTambah}
-            style={styles.flex}
-          />
-          <Button
-            label={TEKS.daftar.lokasiSaya}
-            icon="navigate"
-            size="sm"
-            onPress={keGps}
-            style={styles.flex}
-          />
-        </View>
-
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={styles.cardTitleRow}>
