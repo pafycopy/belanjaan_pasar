@@ -16,6 +16,7 @@ export type Alamat = {
   longitude: number;
   jarakKm?: number;
   pasarId?: number; // pasar yang melayani alamat ini (hasil cek lokasi di backend)
+  pasarNama?: string;
   isUtama?: boolean;
 };
 

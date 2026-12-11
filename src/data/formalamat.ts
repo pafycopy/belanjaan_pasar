@@ -26,8 +26,21 @@ export const FIELD_ALAMAT = {
     ikon: "person-outline",
     aturan: { wajib: true, min: 2, pesan: "Nama penerima wajib diisi" },
   },
+  noHp: {
+    label: "Nomor HP Penerima",
+    placeholder: "Contoh: 081234567890",
+    wajib: true,
+    ikon: "call-outline",
+    keyboardType: "phone-pad",
+    maxLength: 16,
+    aturan: {
+      wajib: true,
+      pola: /^(\+62|62|0)8[0-9]{8,12}$/,
+      pesan: "Nomor HP wajib diisi, contoh: 081234567890",
+    },
+  },
   jalan: {
-    label: "Nama Jalan & Nomor Rumah",
+    label: "Nama Jalan, Nomor Rumah & RT / RW",
     placeholder: "Contoh: Jl. Raya Pasar No. 123 RT 01 RW 02",
     wajib: true,
     multiline: true,
