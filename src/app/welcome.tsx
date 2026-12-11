@@ -175,7 +175,7 @@ export default function WelcomeScreen() {
 
         <Muncul mulai={mulai} delay={400}>
           <Text style={s.tagline}>
-            Belanja kebutuhan dapur dari pasar, diantar sampai rumah.
+            Segar dari pasar, Harga Ngebelanjain Asli Pasar.
           </Text>
         </Muncul>
 

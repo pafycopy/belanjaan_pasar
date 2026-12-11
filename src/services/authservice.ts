@@ -4,6 +4,7 @@ import { kirimJson } from "@/services/api";
 const bersihkanTelepon = (t: string) => t.replace(/[^\d+]/g, "");
 
 type ResponsMasuk = { message: string; token: string };
+type ResponsGoogle = { message: string; token: string; is_new: boolean };
 
 export const authService = {
   /** Membuat akun (belum terverifikasi). Backend langsung mengirim kode OTP ke email. */
@@ -24,5 +25,11 @@ export const authService = {
       password,
     });
     return { token: res.token };
+  },
+
+    /** Masuk/daftar lewat Google. idToken dari Google Sign-In native; backend yang memverifikasinya. */
+  async google(idToken: string): Promise<{ token: string; baru: boolean }> {
+    const res = await kirimJson<ResponsGoogle>("/api/customer/google", { id_token: idToken });
+    return { token: res.token, baru: res.is_new };
   },
 };
