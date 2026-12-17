@@ -1,4 +1,7 @@
+import { useRef, useState } from "react";
+import type { ComponentProps } from "react";
 import {
+  Animated,
   View,
   Text,
   Pressable,
@@ -7,12 +10,10 @@ import {
   type ViewStyle,
   type LayoutChangeEvent,
 } from "react-native";
-
-import { useState } from "react";
-import type { ComponentProps } from "react";
 import { Image, type ImageSource } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
-import { colors } from "@/theme";
+import { alpha, colors } from "@/theme";
 
 type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -31,47 +32,61 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-type MenuIconProps = {
-  item: MenuItem;
-};
+function MenuTombol({ item }: { item: MenuItem }) {
+  const skala = useRef(new Animated.Value(1)).current;
+  const [boxSize, setBoxSize] = useState(46);
+  const warna = item.iconBackground ?? colors.dark;
+  const iconSize = boxSize * 0.65;
 
-function MenuIcon({ item }: MenuIconProps) {
-  const [boxSize, setBoxSize] = useState(36);
+  const pantul = (nilai: number) =>
+    Animated.spring(skala, {
+      toValue: nilai,
+      speed: 30,
+      bounciness: 10,
+      useNativeDriver: true,
+    }).start();
 
-  const handleLayout = (event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
+  const handleLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
     const size = Math.min(width, height);
-
-    if (size > 0) {
-      setBoxSize((current) => (current === size ? current : size));
-    }
+    if (size > 0) setBoxSize(size);
   };
 
-  const iconSize = boxSize * 0.75;
-
   return (
-    <View
-      onLayout={handleLayout}
-      style={[
-        styles.iconBox,
-        {
-          backgroundColor: item.iconBackground ?? colors.dark,
-        },
-      ]}
+    <Pressable
+      onPress={item.onPress}
+      onPressIn={() => pantul(0.88)}
+      onPressOut={() => pantul(1)}
+      style={styles.item}
+      accessibilityRole="button"
+      accessibilityLabel={item.label}
     >
-      {item.iconImage ? (
-        <Image
-          source={item.iconImage}
-          style={{
-            width: iconSize,
-            height: iconSize,
-          }}
-          contentFit="contain"
-        />
-      ) : (
-        <Ionicons name={item.icon} size={iconSize} color={colors.white} />
-      )}
-    </View>
+      <Animated.View style={[styles.bayangan, { shadowColor: warna, transform: [{ scale: skala }] }]}>
+        <View onLayout={handleLayout} style={[styles.iconBox, { backgroundColor: warna }]}>
+          {/* Kilau dari kiri atas, supaya berlaku untuk warna ikon apa pun */}
+          <LinearGradient
+            colors={[alpha.white35, alpha.white05, alpha.black25]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+          {item.iconImage ? (
+            <Image
+              source={item.iconImage}
+              style={{ width: iconSize, height: iconSize }}
+              contentFit="contain"
+            />
+          ) : (
+            <Ionicons name={item.icon} size={iconSize} color={colors.white} />
+          )}
+        </View>
+        {item.badge ? <View style={styles.badge} /> : null}
+      </Animated.View>
+
+      <Text style={styles.label} numberOfLines={2}>
+        {item.label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -79,60 +94,46 @@ export default function MenuGrid({ items, style }: Props) {
   return (
     <View style={[styles.row, style]}>
       {items.map((item) => (
-        <Pressable key={item.id} onPress={item.onPress} style={styles.item}>
-          <View>
-            <MenuIcon item={item} />
-            {item.badge ? <View style={styles.badge} /> : null}
-          </View>
-
-          <Text style={styles.label} numberOfLines={2}>
-            {item.label}
-          </Text>
-        </Pressable>
+        <MenuTombol key={item.id} item={item} />
       ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "flex-start" },
+  item: { flex: 1, alignItems: "center", gap: 8, paddingHorizontal: 3 },
+  bayangan: {
+    borderRadius: 16,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+  },
+  iconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 16,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   badge: {
     position: "absolute",
     top: -3,
     right: -3,
-    width: 11,
-    height: 11,
+    width: 12,
+    height: 12,
     borderRadius: 6,
     backgroundColor: colors.danger,
     borderWidth: 2,
     borderColor: colors.white,
   },
-
-  row: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-  },
-
-  item: {
-    flex: 1,
-    alignItems: "center",
-    gap: 7,
-    paddingHorizontal: 3,
-  },
-
-  iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
   label: {
-    fontSize: 10,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 13,
     fontWeight: "600",
     textAlign: "center",
     color: colors.text,
-    minHeight: 24,
+    minHeight: 26,
   },
 });

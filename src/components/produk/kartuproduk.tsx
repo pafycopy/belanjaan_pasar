@@ -5,6 +5,7 @@ import {
   Text,
   View,
   ViewStyle,
+  Animated,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import GambarProduk from "@/components/produk/gambarproduk";
@@ -12,8 +13,8 @@ import { TEKS } from "@/data/teks";
 import { colors, radius, spacing } from "@/theme";
 import { Produk } from "@/types/produk";
 import { adaPromo, formatHarga, hematRupiah } from "@/utils/produk";
+import { useRef } from "react";
 
-// Lebar kartu bila ditaruh di daftar yang digeser ke samping (Terlaris, Promo Hari Ini).
 export const LEBAR_KARTU_GESER = 190;
 
 type Props = {
@@ -24,11 +25,6 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/**
- * Kartu katalog bersama untuk katalog reguler, Promo Hari Ini, dan Produk Terlaris.
- * Urutan konten dijaga konsisten: gambar, nama/favorit, varian, harga, lalu toko/rating.
- * Rating hanya tampil setelah ada penilaian dari user — tidak ada nilai hardcoded.
- */
 export default function KartuProduk({
   produk,
   onPress,
@@ -36,6 +32,18 @@ export default function KartuProduk({
   onToggleFavorit,
   style,
 }: Props) {
+  const skalaHati = useRef(new Animated.Value(1)).current;
+
+  const tekanFavorit = () => {
+    skalaHati.setValue(0.6);
+    Animated.spring(skalaHati, {
+      toValue: 1,
+      friction: 3,
+      tension: 140,
+      useNativeDriver: true,
+    }).start();
+    onToggleFavorit?.();
+  };
   const promo = adaPromo(produk);
   const adaRating =
     (produk.jumlahRating ?? 0) > 0 && (produk.ratingRata ?? 0) > 0;
@@ -80,7 +88,7 @@ export default function KartuProduk({
           <Pressable
             onPress={(event) => {
               event.stopPropagation();
-              onToggleFavorit();
+              tekanFavorit();
             }}
             hitSlop={8}
             style={styles.tombolFavorit}
@@ -91,11 +99,19 @@ export default function KartuProduk({
                 : TEKS.katalog.favoritTambah(produk.nama)
             }
           >
-            <Ionicons
-              name={favorit ? "heart" : "heart-outline"}
-              size={25}
-              color={favorit ? colors.danger : colors.textStrong}
-            />
+            <Animated.View
+              style={[
+                styles.lingkarHati,
+                favorit && styles.lingkarHatiAktif,
+                { transform: [{ scale: skalaHati }] },
+              ]}
+            >
+              <Ionicons
+                name={favorit ? "heart" : "heart-outline"}
+                size={20}
+                color={favorit ? colors.danger : colors.textSoft}
+              />
+            </Animated.View>
           </Pressable>
         ) : null}
       </View>
@@ -172,13 +188,39 @@ const styles = StyleSheet.create({
   kartu: {
     width: "49.5%",
     backgroundColor: colors.white,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: radius.xl,
     padding: spacing.sm,
     marginBottom: spacing.md,
+    shadowColor: colors.dark,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
   },
-  ditekan: { opacity: 0.92 },
+  ditekan: { transform: [{ scale: 0.97 }] },
+  badgeDiskon: {
+    flexShrink: 0,
+    backgroundColor: colors.danger,
+    borderRadius: radius.pill,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginLeft: "auto",
+  },
+  teksBadgeDiskon: {
+    color: colors.white,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: "700",
+  },
+  lingkarHati: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lingkarHatiAktif: { backgroundColor: colors.dangerSoft },
   gambar: {
     aspectRatio: 1,
     borderRadius: radius.md,
@@ -211,7 +253,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     marginBottom: 4,
   },
-  bagianHarga: { },
+  bagianHarga: {},
   barisHarga: {
     minHeight: 29,
     flexDirection: "row",
@@ -228,20 +270,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   hargaPromo: { color: colors.primary },
-  badgeDiskon: {
-    flexShrink: 0,
-    backgroundColor: "#F6D9D9",
-    borderRadius: 6,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    marginLeft: "auto",
-  },
-  teksBadgeDiskon: {
-    color: "#C93636",
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: "500",
-  },
   infoDiskon: {
     flexDirection: "row",
     flexWrap: "nowrap",
@@ -275,7 +303,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.xs,
     paddingTop: 6,
-    minHeight:5,
+    minHeight: 5,
   },
   toko: {
     flex: 1,

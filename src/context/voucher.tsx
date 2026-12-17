@@ -11,6 +11,7 @@ import { useSesi } from "@/context/sesi";
 import { ApiError } from "@/services/api";
 import { voucherRepository as repo } from "@/services/voucherrepository";
 import { HasilTukar, Voucher, VoucherMilik } from "@/types/voucher";
+import { API_URL } from "@/services/api";
 
 type VoucherContextValue = {
   katalog: Voucher[]; // voucher yang bisa ditukar dengan poin
@@ -31,7 +32,14 @@ export function VoucherProvider({ children }: { children: ReactNode }) {
   const [memuat, setMemuat] = useState(true);
 
   const muatKatalog = useCallback(async () => {
-    setKatalog(await repo.ambilKatalog());
+    try {
+      const data = await repo.ambilKatalog();
+      console.log("[voucher]", API_URL, "jumlah:", data.length, data);
+      setKatalog(data);
+    } catch (error) {
+      console.log("[voucher] GAGAL", API_URL, error);
+      throw error;
+    }
   }, []);
 
   // Voucher milik akun: dimuat saat sesi aktif, dikosongkan saat keluar
@@ -61,10 +69,9 @@ export function VoucherProvider({ children }: { children: ReactNode }) {
   }, [sesiMemuat, masuk]);
 
   const muatUlang = useCallback(async () => {
-    const [k, m] = await Promise.all([repo.ambilKatalog(), repo.ambilMilik()]);
-    setKatalog(k);
+    const [, m] = await Promise.all([muatKatalog(), repo.ambilMilik()]);
     setMilik(m);
-  }, []);
+  }, [muatKatalog]);
 
   const tukar = async (voucherId: string): Promise<HasilTukar> => {
     try {
