@@ -14,9 +14,11 @@ import { favoritRepository } from "@/services/favoritrepository";
 import { katalogStore } from "@/services/katalogstore";
 import { cariProduk } from "@/utils/produk";
 import { colors, radius, spacing } from "@/theme";
+import { popup } from "@/components/ui/popup";
 
 type FavoritContextValue = {
-  ids: string[]; // id produk di katalog (market_product_id) yang difavoritkan
+  idServer: number[];
+  ids: string[]; 
   jumlah: number;
   memuat: boolean;
   isFavorit: (produkId: string) => boolean;
@@ -114,7 +116,16 @@ export function FavoritProvider({ children }: { children: ReactNode }) {
 
   const toggle = async (produkId: string) => {
     const jadiFavorit = !isFavorit(produkId);
-    await ubah(produkId, jadiFavorit);
+
+    try {
+      await ubah(produkId, jadiFavorit);
+    } catch (error) {
+      popup.alert(
+        "Favorit gagal disimpan",
+        error instanceof Error ? error.message : "Terjadi kesalahan.",
+      );
+      return;
+    }
 
     const namaProduk = cariProduk(produkId)?.nama ?? "produk ini";
     setPesanToast(
@@ -128,7 +139,7 @@ export function FavoritProvider({ children }: { children: ReactNode }) {
 
   return (
     <FavoritContext.Provider
-      value={{ ids, jumlah: ids.length, memuat, isFavorit, toggle, hapus }}
+       value={{ idServer: idProduk, ids, jumlah: ids.length, memuat, isFavorit, toggle, hapus }}
     >
       <View style={styles.root}>
         {children}
