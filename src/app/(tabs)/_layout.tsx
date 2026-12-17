@@ -1,8 +1,19 @@
 import { Tabs } from "expo-router";
 import { Image } from "expo-image";
 import { colors } from "@/theme";
+import { useBadge } from "@/context/badge";
+
+const titik = {
+  backgroundColor: colors.danger,
+  minWidth: 10,
+  maxHeight: 10,
+  borderRadius: 5,
+  fontSize: 1,
+  lineHeight: 10,
+};
 
 export default function TabsLayout() {
+  const badge = useBadge();
   return (
     <Tabs
       screenOptions={{
@@ -48,6 +59,8 @@ export default function TabsLayout() {
         name="ngebelanjain"
         options={{
           title: "Ngebelanjain",
+          tabBarBadge: badge.ngebelanjain ? "" : undefined,
+          tabBarBadgeStyle: titik,
           tabBarIcon: ({ color }) => (
             <Image
               source={require("../../../assets/icon/ngeblanjain-nav.svg")}
@@ -63,6 +76,8 @@ export default function TabsLayout() {
         name="pesanan"
         options={{
           title: "Pesanan",
+          tabBarBadge: badge.pesanan ? "" : undefined,
+          tabBarBadgeStyle: titik,
           tabBarIcon: ({ color }) => (
             <Image
               source={require("../../../assets/icon/pesanan-nav.svg")}

@@ -13,6 +13,7 @@ import { VoucherProvider } from "@/context/voucher";
 import { KatalogProvider } from "@/context/katalog";
 import { SesiProvider } from "@/context/sesi";
 import SplashAnimasi from "@/components/splashanimasi";
+import { BadgeProvider } from "@/context/badge";
 
 export default function RootLayout() {
   return (
@@ -27,9 +28,11 @@ export default function RootLayout() {
                     <PesananProvider>
                       <PenilaianProvider>
                         <NgebelanjainProvider>
-                          <Stack screenOptions={{ headerShown: false }} />
-                          <SplashAnimasi />
-                          <PopupHost />
+                          <BadgeProvider>
+                            <Stack screenOptions={{ headerShown: false }} />
+                            <SplashAnimasi />
+                            <PopupHost />
+                          </BadgeProvider>
                         </NgebelanjainProvider>
                       </PenilaianProvider>
                     </PesananProvider>

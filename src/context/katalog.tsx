@@ -45,6 +45,11 @@ export function KatalogProvider({ children }: { children: ReactNode }) {
     katalogStore.versi,
   );
 
+  const semua = useSyncExternalStore(
+    katalogStore.subscribe,
+    katalogStore.semua,
+  );
+
   const [hidrasi, setHidrasi] = useState(false);
   const [katalog, setKatalog] = useState<Katalog | null>(null);
   const [status, setStatus] = useState<StatusKatalog>("memuat");
@@ -126,12 +131,12 @@ export function KatalogProvider({ children }: { children: ReactNode }) {
       pasar: katalog?.pasar ?? null,
       status,
       pesanGalat,
-      semua: katalogStore.semua(),
+      semua,
       versi,
       muatUlang,
       muatDetail,
     }),
-    [katalog, kategori, status, pesanGalat, versi, muatUlang, muatDetail],
+    [katalog, kategori, status, pesanGalat, semua, versi, muatUlang, muatDetail],
   );
 
   // Tunggu cache terbaca (sekejap) agar layar yang memakai cariProduk() tidak mulai dengan katalog kosong.

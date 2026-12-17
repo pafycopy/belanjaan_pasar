@@ -16,12 +16,14 @@ import { useBanner } from "@/hooks/usebanner";
 import { JAM_KIOS, menuItems } from "@/data/beranda";
 import { JUMLAH_NOTIFIKASI_BARU } from "@/data/notifikasi";
 import { TEKS } from "@/data/teks";
+import { useBadge, type Badge } from "@/context/badge";
 
 export default function Beranda() {
   const router = useRouter();
   const { terpilih, memuat } = useAlamat();
   const { jumlahBaris } = useKeranjang();
   const { isFavorit, toggle } = useFavorit();
+  const badge = useBadge();
   const {
     produk: daftarProduk,
     pasar,
@@ -54,6 +56,7 @@ export default function Beranda() {
 
   const menu: MenuItem[] = menuItems.map(({ href, ...item }) => ({
     ...item,
+    badge: badge[item.id as keyof Badge],
     onPress: () => router.push(href),
   }));
 

@@ -1,4 +1,3 @@
-
 import {
   View,
   Text,
@@ -22,6 +21,7 @@ export type MenuItem = {
   label: string;
   icon: IconName;
   iconImage?: ImageSource | number;
+  badge?: boolean;
   iconBackground?: string;
   onPress?: () => void;
 };
@@ -43,9 +43,7 @@ function MenuIcon({ item }: MenuIconProps) {
     const size = Math.min(width, height);
 
     if (size > 0) {
-      setBoxSize((current) =>
-        current === size ? current : size
-      );
+      setBoxSize((current) => (current === size ? current : size));
     }
   };
 
@@ -57,8 +55,7 @@ function MenuIcon({ item }: MenuIconProps) {
       style={[
         styles.iconBox,
         {
-          backgroundColor:
-            item.iconBackground ?? colors.dark,
+          backgroundColor: item.iconBackground ?? colors.dark,
         },
       ]}
     >
@@ -72,11 +69,7 @@ function MenuIcon({ item }: MenuIconProps) {
           contentFit="contain"
         />
       ) : (
-        <Ionicons
-          name={item.icon}
-          size={iconSize}
-          color={colors.white}
-        />
+        <Ionicons name={item.icon} size={iconSize} color={colors.white} />
       )}
     </View>
   );
@@ -86,12 +79,11 @@ export default function MenuGrid({ items, style }: Props) {
   return (
     <View style={[styles.row, style]}>
       {items.map((item) => (
-        <Pressable
-          key={item.id}
-          onPress={item.onPress}
-          style={styles.item}
-        >
-          <MenuIcon item={item} />
+        <Pressable key={item.id} onPress={item.onPress} style={styles.item}>
+          <View>
+            <MenuIcon item={item} />
+            {item.badge ? <View style={styles.badge} /> : null}
+          </View>
 
           <Text style={styles.label} numberOfLines={2}>
             {item.label}
@@ -103,6 +95,18 @@ export default function MenuGrid({ items, style }: Props) {
 }
 
 const styles = StyleSheet.create({
+  badge: {
+    position: "absolute",
+    top: -3,
+    right: -3,
+    width: 11,
+    height: 11,
+    borderRadius: 6,
+    backgroundColor: colors.danger,
+    borderWidth: 2,
+    borderColor: colors.white,
+  },
+
   row: {
     flexDirection: "row",
     alignItems: "flex-start",
