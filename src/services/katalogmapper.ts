@@ -42,6 +42,7 @@ export function petaProduk(api: ProdukApi): ProdukKatalog {
   const coret = angka(api.original_price);
   const adaPromo = coret !== undefined && coret > harga;
   const berat = angka(api.weight_grams);
+  const beratHidup = angka(api.live_weight_grams);
   const kategori = String(api.category.category_id);
 
   return {
@@ -59,7 +60,9 @@ export function petaProduk(api: ProdukApi): ProdukKatalog {
     stok: angka(api.stock) ?? 0,
     tag: adaPromo ? [kategori, "promo"] : [kategori],
     beratBersihGram: berat !== undefined && berat > 0 ? berat : undefined,
-    
+    beratHidupGram:
+      beratHidup !== undefined && beratHidup > 0 ? beratHidup : undefined,
+
     idProduk: api.product_id,
     idPasar: api.market.market_id,
     idKategori: api.category.category_id,

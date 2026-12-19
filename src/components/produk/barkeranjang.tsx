@@ -26,9 +26,6 @@ export default function BarKeranjang({ subtotal, jumlah, loading, onTambah }: Pr
         ) : (
           <Ionicons name="cart" size={24} color={colors.white} />
         )}
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{jumlah}</Text>
-        </View>
       </Pressable>
     </View>
   );

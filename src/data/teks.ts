@@ -519,7 +519,7 @@ export const TEKS = {
     lihatSelengkapnya: "Lihat Selengkapnya",
     lihatSedikit: "Lihat Lebih Sedikit",
     catatan: {
-      judul: "Catatan Khusus Pelanggan",
+      judul: "Catatan Untuk Penjual",
       label: "Catatan untuk produk ini",
       placeholder:
         "Contoh: pilih yang masih segar, pisahkan kemasan, atau instruksi khusus lainnya...",
@@ -545,6 +545,18 @@ export const TEKS = {
       },
     },
     bagikan: (nama: string, harga: string) => `${nama} - ${harga}`,
+
+    ulasan: {
+      judul: "Ulasan Pelanggan",
+      judulLayar: "Ulasan Produk",
+      lihatSemua: (jumlah: number) => `Lihat semua ulasan (${jumlah})`,
+      kosongJudul: "Belum ada ulasan",
+      kosongPesan: "Ulasan akan muncul setelah pelanggan menilai pesanannya.",
+      gagal: "Ulasan belum bisa dimuat.",
+      coba: "Coba lagi",
+      semua: "Semua",
+      kosongFilter: "Belum ada ulasan dengan bintang ini.",
+    },
   },
 
   peringatan: {

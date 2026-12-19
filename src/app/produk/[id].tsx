@@ -1,13 +1,16 @@
 import BarKeranjang from "@/components/produk/barkeranjang";
 import CatatanPelanggan from "@/components/produk/catatanpelanggan";
 import DeskripsiProduk from "@/components/produk/deskripsiproduk";
-import GambarProduk from "@/components/produk/gambarproduk";
+import HeroDetail from "@/components/produk/herodetail";
 import InfoProduk from "@/components/produk/infoproduk";
 import JumlahCustomSheet from "@/components/produk/jumlahcustomsheet";
 import PilihJumlah from "@/components/produk/pilihjumlah";
 import TombolBagikan from "@/components/produk/tombolbagikan";
+import BagianUlasan from "@/components/produk/ulasan/bagianulasan";
+import Muncul from "@/components/muncul";
 import FooterBar from "@/components/ui/footerbar";
 import HeaderHijau from "@/components/ui/headerhijau";
+import { popup } from "@/components/ui/popup";
 import ScreenState from "@/components/ui/screenstate";
 import { useFavorit } from "@/context/favorit";
 import { useKatalog } from "@/context/katalog";
@@ -15,18 +18,17 @@ import { useKeranjang } from "@/context/keranjang";
 import { PILIHAN_JUMLAH_BAWAAN, SATUAN_BAWAAN } from "@/data/produk";
 import { TEKS } from "@/data/teks";
 import { ApiError } from "@/services/api";
-import { colors, radius, spacing } from "@/theme";
+import { colors, spacing } from "@/theme";
 import { Produk } from "@/types/produk";
 import { cariProduk, hitungSubtotal } from "@/utils/produk";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { popup } from "@/components/ui/popup";
 import {
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    View
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
 } from "react-native";
 
 const T = TEKS.produk;
@@ -39,7 +41,7 @@ export default function DetailProduk() {
     "memuat" | "siap" | "tidakAda" | "galat"
   >(produk ? "siap" : "memuat");
 
-  // Ambil detail terbaru (deskripsi, harga, stok). Produk yang belum ada di cache (mis. dari tautan) juga dimuat di sini.
+  // Ambil detail terbaru (deskripsi, harga, stok, waktu akhir promo). Produk yang belum ada di cache (mis. dari tautan) juga dimuat di sini.
   useEffect(() => {
     if (!id) return;
     let aktif = true;
@@ -131,23 +133,37 @@ function IsiDetail({ produk }: { produk: Produk }) {
       <ScrollView
         contentContainerStyle={styles.isi}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
       >
-        <GambarProduk gambar={produk.gambar} style={styles.foto} />
+        <HeroDetail produk={produk} />
         <InfoProduk
           produk={produk}
           favorit={isFavorit(produk.id)}
           onToggleFavorit={() => void toggle(produk.id)}
         />
-        <PilihJumlah
-          satuan={satuan}
-          pilihan={produk.pilihanJumlah ?? PILIHAN_JUMLAH_BAWAAN}
-          jumlah={jumlah}
-          maks={maks}
-          onUbah={setJumlah}
-          onCustom={() => setSheetCustom(true)}
-        />
-        {produk.deskripsi ? <DeskripsiProduk teks={produk.deskripsi} /> : null}
-        <CatatanPelanggan value={catatan} onChangeText={setCatatan} />
+
+        <View style={styles.badan}>
+          <Muncul jarak={16} durasi={450} delay={80}>
+            <PilihJumlah
+              satuan={satuan}
+              pilihan={produk.pilihanJumlah ?? PILIHAN_JUMLAH_BAWAAN}
+              jumlah={jumlah}
+              maks={maks}
+              onUbah={setJumlah}
+              onCustom={() => setSheetCustom(true)}
+            />
+          </Muncul>
+
+          {produk.deskripsi ? (
+            <Muncul jarak={16} durasi={450} delay={140}>
+              <DeskripsiProduk teks={produk.deskripsi} />
+            </Muncul>
+          ) : null}
+
+          <CatatanPelanggan value={catatan} onChangeText={setCatatan} />
+
+          <BagianUlasan produkId={produk.id} />
+        </View>
       </ScrollView>
 
       <FooterBar bordered={false} background={colors.surface}>
@@ -178,6 +194,6 @@ function IsiDetail({ produk }: { produk: Produk }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   flex: { flex: 1 },
-  isi: { padding: spacing.lg, gap: spacing.lg, paddingBottom: spacing.xl },
-  foto: { aspectRatio: 1, borderRadius: radius.lg },
+  isi: { paddingBottom: spacing.xl },
+  badan: { padding: spacing.lg, gap: spacing.lg },
 });
