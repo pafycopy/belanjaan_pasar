@@ -8,6 +8,8 @@ Backend: [faridardynugroho-cloud/belanjaan_pasar_backend](https://github.com/far
 
 **[FullStack Developer]**
 
+- **UI/UX Design Tahap Awal**: Merancang antarmuka dan pengalaman pengguna (UI/UX) aplikasi secara kasar sebelum di implementasikan menggunakan Figma oleh desainer UI/UX Tim.
+
 - **Frontend & Backend Integration**: Mengintegrasikan frontend dengan backend melalui RESTful API serta mengganti penggunaan data dummy dengan data aktual dari server.
 
 - **UI/Logic Synchronization**: Menyesuaikan tampilan dan alur interaksi antarmuka agar selaras dengan logika bisnis dan fungsionalitas aplikasi.
