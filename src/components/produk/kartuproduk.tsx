@@ -25,6 +25,8 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
+const LATAR_DISKON = "#fbcaca"; 
+
 export default function KartuProduk({
   produk,
   onPress,
@@ -188,7 +190,7 @@ const styles = StyleSheet.create({
   kartu: {
     width: "49.5%",
     backgroundColor: colors.white,
-    borderRadius: radius.xl,
+    borderRadius: radius.card,
     padding: spacing.sm,
     marginBottom: spacing.md,
     shadowColor: colors.dark,
@@ -200,14 +202,14 @@ const styles = StyleSheet.create({
   ditekan: { transform: [{ scale: 0.97 }] },
   badgeDiskon: {
     flexShrink: 0,
-    backgroundColor: colors.danger,
+     backgroundColor: LATAR_DISKON,
     borderRadius: radius.pill,
     paddingHorizontal: 8,
     paddingVertical: 3,
     marginLeft: "auto",
   },
   teksBadgeDiskon: {
-    color: colors.white,
+    color: colors.danger,
     fontSize: 11,
     lineHeight: 14,
     fontWeight: "700",

@@ -19,6 +19,7 @@ export type ProdukApi = {
   name: string;
   unit: string;
   weight_grams: number;
+  live_weight_grams?: number | null;
   image_url: string | null;
   category: Pick<KategoriApi, "category_id" | "name">;
   market: PasarApi;
