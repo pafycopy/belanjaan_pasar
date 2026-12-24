@@ -13,11 +13,10 @@ import { useAlamat } from "@/context/alamat";
 import { useKatalog } from "@/context/katalog";
 import { useKeranjang } from "@/context/keranjang";
 import {
-    IdMetode,
-    KAPASITAS_KERANJANG_KG,
-    METODE_BAWAAN,
-    METODE_PEMBAYARAN,
-    PENGIRIMAN_BAWAAN,
+  IdMetode,
+  METODE_BAWAAN,
+  METODE_PEMBAYARAN,
+  PENGIRIMAN_BAWAAN,
 } from "@/data/keranjang";
 import { TEKS } from "@/data/teks";
 import { pembayaranRepository } from "@/services/pembayaranrepository";
@@ -26,12 +25,14 @@ import { colors, spacing } from "@/theme";
 import { formatAlamatLengkap } from "@/utils/alamat";
 import { dalamJangkauan, jarakKePasar } from "@/utils/jarak";
 import {
-    barisDenganProduk,
-    cariTarifOngkir,
-    hitungBeratGram,
-    hitungSubtotal,
-    hitungTagihan,
+  barisDenganProduk,
+  cariTarifOngkir,
+  hitungBeratGram,
+  hitungSubtotal,
+  hitungTagihan,
 } from "@/utils/keranjang";
+import { ApiError } from "@/services/api";
+import { cekBeratDiServer, useKapasitasKg } from "@/services/kapasitasservice";
 import { buatTagihanTransfer } from "@/utils/pembayaran";
 import { cariProduk, formatHarga } from "@/utils/produk";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -46,6 +47,7 @@ type Params = { uids?: string };
 // Halaman Pembayaran: pilih metode bayar untuk produk yang dipilih di keranjang
 export default function Checkout() {
   const router = useRouter();
+  const kapasitasKg = useKapasitasKg();
   const { uids } = useLocalSearchParams<Params>();
   const { item, memuat } = useKeranjang();
   const { terpilih } = useAlamat();
@@ -100,6 +102,21 @@ export default function Checkout() {
         ],
       );
       return;
+    }
+
+    setMembuatTagihan(true);
+    try {
+      await cekBeratDiServer(baris);
+    } catch (error) {
+      popup.alert(
+        "Checkout gagal",
+        error instanceof ApiError
+          ? error.message
+          : "Terjadi kesalahan, coba lagi.",
+      );
+      return;
+    } finally {
+      setMembuatTagihan(false);
     }
 
     // Sementara hanya transfer BCA (manual) yang punya halaman petunjuk. QRIS dan COD menyusul.
@@ -167,10 +184,7 @@ export default function Checkout() {
             ) : null}
 
             <View style={[styles.section, styles.sectionBerat]}>
-              <KapasitasBerat
-                beratGram={beratGram}
-                kapasitasKg={KAPASITAS_KERANJANG_KG}
-              />
+              <KapasitasBerat beratGram={beratGram} kapasitasKg={kapasitasKg} />
             </View>
 
             <View style={styles.section}>

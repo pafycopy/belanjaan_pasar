@@ -1,24 +1,34 @@
 import { ItemKeranjang, ItemKeranjangInput } from "@/types/keranjang";
 import { TARIF_ONGKIR, TarifOngkir } from "@/data/keranjang";
 import { Produk } from "@/types/produk";
+import { bulatJumlah } from "@/utils/angka";
 
-// Dua item dianggap sama bila produk dan catatannya sama
-export function kunciItem(i: ItemKeranjangInput): string {
-  return [i.produkId, (i.catatan ?? "").trim().toLowerCase()].join("|");
-}
-
-// Item yang sama digabung jumlahnya; selain itu menjadi baris baru
+// Satu produk = satu baris. Catatan baru menimpa; kalau kosong, catatan lama dipertahankan.
 export function gabungkanItem(
   daftar: ItemKeranjang[],
   input: ItemKeranjangInput,
-  uidBaru: string
+  uidBaru: string,
 ): ItemKeranjang[] {
-  const kunci = kunciItem(input);
-  const ada = daftar.find((i) => kunciItem(i) === kunci);
-  if (!ada) return [...daftar, { ...input, uid: uidBaru }];
-  return daftar.map((i) =>
-    i.uid === ada.uid ? { ...i, jumlah: i.jumlah + input.jumlah, hargaSatuan: input.hargaSatuan } : i
-  );
+  const sama = daftar.filter((i) => i.produkId === input.produkId);
+  if (sama.length === 0) return [...daftar, { ...input, uid: uidBaru }];
+
+  const utama = sama[0];
+  const catatanLama = [...sama]
+    .reverse()
+    .find((i) => i.catatan?.trim())?.catatan;
+  const gabungan: ItemKeranjang = {
+    ...utama,
+    jumlah: bulatJumlah(
+      sama.reduce((total, i) => total + i.jumlah, 0) + input.jumlah,
+    ),
+    hargaSatuan: input.hargaSatuan,
+    catatan: input.catatan?.trim() || catatanLama,
+  };
+
+  return daftar.flatMap((i) => {
+    if (i.uid === utama.uid) return [gabungan];
+    return i.produkId === input.produkId ? [] : [i];
+  });
 }
 
 export type BarisKeranjang = { item: ItemKeranjang; produk: Produk };
@@ -26,7 +36,7 @@ export type BarisKeranjang = { item: ItemKeranjang; produk: Produk };
 // Pasangkan item keranjang dengan data produknya (item yang produknya sudah tidak ada dilewati)
 export function barisDenganProduk(
   daftar: readonly ItemKeranjang[],
-  cari: (produkId: string) => Produk | undefined
+  cari: (produkId: string) => Produk | undefined,
 ): BarisKeranjang[] {
   return daftar.flatMap((item) => {
     const produk = cari(item.produkId);
@@ -34,31 +44,48 @@ export function barisDenganProduk(
   });
 }
 
-// Jumlah harga baris-baris yang diberikan (hargaSatuan x jumlah)
 export function hitungSubtotal(baris: readonly BarisKeranjang[]): number {
-  return baris.reduce((total, { item }) => total + item.hargaSatuan * item.jumlah, 0);
+  return baris.reduce(
+    (total, { item }) => total + Math.round(item.hargaSatuan * item.jumlah),
+    0,
+  );
 }
 
 export function hitungBeratGram(baris: readonly BarisKeranjang[]): number {
-  return baris.reduce((total, { item, produk }) => total + (produk.beratBersihGram ?? 0) * item.jumlah, 0);
+  return Math.round(
+    baris.reduce(
+      (total, { item, produk }) =>
+        total + (produk.beratBersihGram ?? 0) * item.jumlah,
+      0,
+    ),
+  );
 }
-
 // 1.0 -> "1", 12.5 -> "12.5"
 export function formatKg(kg: number): string {
   const teks = kg.toFixed(1);
   return teks.endsWith(".0") ? teks.slice(0, -2) : teks;
 }
 
+export function formatBerat(gram: number): string {
+  return gram >= 1000 ? `${formatKg(gram / 1000)} kg` : `${gram} g`;
+}
+
 // Tarif ongkir menurut jarak. Jarak belum diketahui / melebihi semua tingkatan -> tingkatan terakhir.
 export function cariTarifOngkir(jarakKm?: number): TarifOngkir {
-  const tarif = jarakKm === undefined ? undefined : TARIF_ONGKIR.find((t) => jarakKm <= t.sampaiKm);
+  const tarif =
+    jarakKm === undefined
+      ? undefined
+      : TARIF_ONGKIR.find((t) => jarakKm <= t.sampaiKm);
   return tarif ?? TARIF_ONGKIR[TARIF_ONGKIR.length - 1];
 }
 
 export type Tagihan = { subtotal: number; ongkir: number; total: number };
 
 // ongkir = null untuk "Ambil di Toko" (tanpa ongkir)
-export function hitungTagihan(subtotal: number, ongkir: TarifOngkir | null): Tagihan {
+export function hitungTagihan(
+  subtotal: number,
+  ongkir: TarifOngkir | null,
+): Tagihan {
   const biayaOngkir = ongkir?.tarif ?? 0;
   return { subtotal, ongkir: biayaOngkir, total: subtotal + biayaOngkir };
 }

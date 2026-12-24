@@ -2,6 +2,7 @@ import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from "react-n
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radius } from "@/theme";
 import { klikCepat } from "@/lib/kunciklik";
+import { bulatJumlah, formatJumlah } from "@/utils/angka";
 
 type Props = {
   value: number;
@@ -21,16 +22,16 @@ export default function Stepper({ value, onChange, min = 1, max = Number.POSITIV
       <Pressable
         style={[styles.tombol, !bisaKurang && styles.mati]}
         disabled={!bisaKurang}
-        onPress={klikCepat(() => onChange(value - 1))}
+        onPress={klikCepat(() => onChange(Math.max(min, bulatJumlah(value - 1))))}
         hitSlop={6}
       >
         <Ionicons name="remove" size={20} color={colors.white} />
       </Pressable>
-      <Text style={styles.nilai}>{value}</Text>
+      <Text style={styles.nilai}>{formatJumlah(value)}</Text>
       <Pressable
         style={[styles.tombol, !bisaTambah && styles.mati]}
         disabled={!bisaTambah}
-        onPress={klikCepat(() => onChange(value + 1))}
+        onPress={klikCepat(() => onChange(Math.min(max, bulatJumlah(value + 1))))}
         hitSlop={6}
       >
         <Ionicons name="add" size={20} color={colors.white} />

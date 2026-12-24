@@ -3,6 +3,7 @@ import Stepper from "@/components/ui/stepper";
 import { TEKS } from "@/data/teks";
 import { colors, radius, spacing } from "@/theme";
 import { kapital } from "@/utils/produk";
+import { MIN_JUMLAH } from "@/utils/angka";
 
 type Props = {
   satuan: string;
@@ -53,7 +54,7 @@ export default function PilihJumlah({ satuan, pilihan, jumlah, maks, onUbah, onC
 
       <View style={styles.barisStepper}>
         <Text style={styles.labelStepper}>Atur jumlah</Text>
-        <Stepper value={jumlah} onChange={onUbah} min={1} max={maks} />
+        <Stepper value={jumlah} onChange={onUbah} min={MIN_JUMLAH} max={maks} />
       </View>
     </View>
   );

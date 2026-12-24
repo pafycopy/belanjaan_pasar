@@ -1,24 +1,63 @@
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
-import { colors, radius, spacing } from "@/theme";
+import { useEffect, useRef } from "react";
+import { Animated, Easing, StyleSheet, Text, View } from "react-native";
 import { KAPASITAS_KERANJANG_KG } from "@/data/keranjang";
 import { TEKS } from "@/data/teks";
+import { colors, radius, spacing } from "@/theme";
 import { formatKg } from "@/utils/keranjang";
 
 type Props = {
   beratGram: number;
   kapasitasKg?: number;
-  melayang?: boolean; // true saat isi di bawahnya sudah tergulung: tampilkan garis pemisah
+  melayang?: boolean;
 };
 
-// Bar kapasitas berat bersih keranjang (di atas latar halaman, tanpa kartu)
 export default function KapasitasBerat({ beratGram, kapasitasKg = KAPASITAS_KERANJANG_KG, melayang }: Props) {
   const T = TEKS.keranjang.kapasitas;
   const beratKg = beratGram / 1000;
   const persen = Math.min(beratKg / kapasitasKg, 1);
   const sisaKg = Math.max(kapasitasKg - beratKg, 0);
-  const penuh = sisaKg === 0;
-  const warnaStatus = penuh ? colors.danger : colors.dark;
+  const penuh = beratKg >= kapasitasKg;
+
+  const warna = penuh ? colors.danger : persen >= 0.8 ? colors.orange : colors.primary;
+  const latar = penuh ? colors.dangerSoft : persen >= 0.8 ? colors.goldSoft : colors.primarySoft;
+
+  const isi = useRef(new Animated.Value(persen)).current;
+  const denyut = useRef(new Animated.Value(0)).current;
+  const getar = useRef(new Animated.Value(0)).current;
+
+  // Bar bergerak halus ke nilai baru (lebar tidak bisa pakai native driver)
+  useEffect(() => {
+    Animated.timing(isi, {
+      toValue: persen,
+      duration: 500,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [persen, isi]);
+
+  // Denyut: pelan saat tersedia, cepat saat penuh
+  useEffect(() => {
+    const durasi = penuh ? 450 : 1100;
+    const putar = Animated.loop(
+      Animated.sequence([
+        Animated.timing(denyut, { toValue: 1, duration: durasi, useNativeDriver: true }),
+        Animated.timing(denyut, { toValue: 0, duration: durasi, useNativeDriver: true }),
+      ]),
+    );
+    putar.start();
+    return () => putar.stop();
+  }, [penuh, denyut]);
+
+  // Getar sekali saat baru penuh
+  useEffect(() => {
+    if (!penuh) return;
+    Animated.sequence(
+      [8, -8, 6, -6, 3, 0].map((x) =>
+        Animated.timing(getar, { toValue: x, duration: 55, useNativeDriver: true }),
+      ),
+    ).start();
+  }, [penuh, getar]);
 
   return (
     <View style={[styles.wrap, melayang && styles.melayang]}>
@@ -30,16 +69,32 @@ export default function KapasitasBerat({ beratGram, kapasitasKg = KAPASITAS_KERA
       </View>
 
       <View style={styles.track}>
-        <View style={[styles.progress, { width: `${persen * 100}%` }]} />
+        <Animated.View
+          style={[
+            styles.progress,
+            {
+              backgroundColor: warna,
+              width: isi.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
+            },
+          ]}
+        />
       </View>
 
       <View style={styles.statusBaris}>
-        <View style={styles.status}>
-          <Ionicons name={penuh ? "alert-circle" : "checkmark"} size={14} color={warnaStatus} />
-          <Text style={[styles.statusText, { color: warnaStatus }]}>
-            {penuh ? T.penuh : T.tersedia}
-          </Text>
-        </View>
+        <Animated.View style={{ transform: [{ translateX: getar }] }}>
+          <Animated.View
+            style={[
+              styles.status,
+              {
+                backgroundColor: latar,
+                transform: [{ scale: denyut.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }],
+              },
+            ]}
+          >
+            <Ionicons name={penuh ? "alert-circle" : "checkmark-circle"} size={15} color={warna} />
+            <Text style={[styles.statusText, { color: warna }]}>{penuh ? T.penuh : T.tersedia}</Text>
+          </Animated.View>
+        </Animated.View>
         <Text style={styles.sisa}>{T.sisa(formatKg(sisaKg))}</Text>
       </View>
     </View>
@@ -47,27 +102,28 @@ export default function KapasitasBerat({ beratGram, kapasitasKg = KAPASITAS_KERA
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-    backgroundColor: colors.white,
-    borderRadius: radius.sm,
-  },
+  wrap: { padding: spacing.md, backgroundColor: colors.white, borderRadius: radius.sm },
   melayang: { borderBottomWidth: 0 },
   judul: { fontSize: 14, fontWeight: "700", color: colors.text },
   nilaiBaris: { flexDirection: "row", justifyContent: "space-between", marginTop: spacing.md },
   nilai: { fontSize: 12, fontWeight: "500", color: colors.text },
   track: {
-    height: 8,
-    borderRadius: radius.sm,
-    backgroundColor: colors.text,
+    height: 10,
+    borderRadius: radius.pill,
+    backgroundColor: colors.accentSoftStrong,
     overflow: "hidden",
     marginTop: spacing.sm,
   },
-  progress: { height: "100%", backgroundColor: colors.dark, borderRadius: radius.sm },
+  progress: { height: "100%", borderRadius: radius.pill },
   statusBaris: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: spacing.md },
-  status: { flexDirection: "row", alignItems: "center", gap: 4 },
-  statusText: { fontSize: 12, fontWeight: "500" },
+  status: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+  },
+  statusText: { fontSize: 12, fontWeight: "700", textTransform: "capitalize" },
   sisa: { fontSize: 12, color: colors.textSoft },
 });

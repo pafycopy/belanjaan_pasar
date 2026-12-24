@@ -208,6 +208,7 @@ export const TEKS = {
     pesananSaya: "Pesanan Saya",
     jumlahProduk: (jumlah: number) => `${jumlah} Produk`,
     produkSegar: "Produk segar",
+    tanpaCatatan: "Tidak ada catatan",
     pilihSemua: "Pilih Semua",
     dipilih: (jumlah: number) => `${jumlah} dipilih`,
     pilihProduk: (nama: string) => `Pilih ${nama}`,
@@ -222,6 +223,9 @@ export const TEKS = {
       terpakai: (berat: string) => `${berat} kg`,
       maks: (kapasitas: number) => `/ ${kapasitas} kg`,
       sisa: (sisa: string) => `Sisa ${sisa} kg`,
+      popupJudul: "Kapasitas penuh",
+      popupPesan: (maks: string) =>
+        `Berat produk yang dipilih maksimal ${maks}. Kurangi pilihan atau jumlahnya.`,
     },
     pengiriman: "Opsi Pengiriman",
     alamat: {
@@ -284,7 +288,7 @@ export const TEKS = {
     ringkasan: {
       judul: "Ringkasan Pesanan",
       invoice: (no: string) => `Invoice: #${no}`,
-      jumlah: (jumlah: number, harga: string) => `${jumlah} x ${harga}`,
+            jumlah: (jumlah: number, harga: string) => `${String(jumlah).replace(".", ",")} x ${harga}`,
       ongkir: "Ongkos Kurir",
       antar: (jendela: string) => `Pengantaran (${jendela})`,
       ambil: "Ambil di Toko",
@@ -529,7 +533,7 @@ export const TEKS = {
       judul: "Jumlah Custom",
       label: (satuan: string) => `Jumlah (${satuan})`,
       terapkan: "Terapkan",
-      galat: (maks: number) => `Masukkan jumlah 1 sampai ${maks}`,
+      galat: (maks: number) => `Isi angka 0,1 sampai ${String(maks).replace(".", ",")}`,
     },
     keranjang: {
       berhasil: {

@@ -4,6 +4,7 @@ import { BarisTagihan, TagihanTransfer } from "@/types/pembayaran";
 import { BarisKeranjang, Tagihan } from "@/utils/keranjang";
 import { formatHarga } from "@/utils/produk";
 import { formatWaktuLengkapWib } from "@/utils/waktu";
+import { formatJumlah } from "@/utils/angka";
 
 // "SM-" + 5 digit. Sementara dibuat di HP; nanti nomor invoice dari server.
 export function buatInvoice(sekarang: number = Date.now()): string {
@@ -76,7 +77,7 @@ export function buatTeksBukti(t: TagihanTransfer, rek: Rekening): string {
   const baris = t.baris.map((b) => {
     const nama = b.nama;
     const catatan = b.catatan ? `\n  Catatan: ${b.catatan}` : "";
-    return `- ${nama}: ${b.jumlah} x ${formatHarga(b.hargaSatuan)} = ${formatHarga(b.hargaSatuan * b.jumlah)}${catatan}`;
+       return `- ${nama}: ${formatJumlah(b.jumlah)} x ${formatHarga(b.hargaSatuan)} = ${formatHarga(b.hargaSatuan * b.jumlah)}${catatan}`;
   });
   return [
     "BUKTI PEMBAYARAN - Belanjaan Pasar",

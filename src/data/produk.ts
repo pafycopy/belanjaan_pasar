@@ -12,9 +12,8 @@ export const PILIHAN_JUMLAH_BAWAAN = [1, 5, 10];
 
 export const FIELD_JUMLAH_CUSTOM: DefinisiField = {
   label: "Jumlah",
-  placeholder: "Contoh: 7",
-  keyboardType: "number-pad",
-  maxLength: 3,
+  placeholder: "Contoh: 1,5",
+  keyboardType: "decimal-pad",
+  maxLength: 6,
 };
-
 export const KATEGORI_PRODUK_SEMUA = "semua";

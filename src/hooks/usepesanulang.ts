@@ -17,23 +17,28 @@ export function usePesanUlang() {
 
   return async (p: Pesanan) => {
     let masuk = 0;
+    let ditolak = false;
     try {
       for (const b of p.baris) {
         const produk = cariProduk(b.produkId);
         if (!produk) continue;
-        await tambah({
+        const berhasil = await tambah({
           produkId: b.produkId,
           jumlah: b.jumlah,
           hargaSatuan: produk.harga,
           catatan: b.catatan,
         });
+        if (!berhasil) {
+          ditolak = true;
+          continue;
+        }
         masuk += 1;
       }
     } catch {
       masuk = 0;
     }
     if (masuk === 0) {
-      popup.alert(T.judul, T.pesan);
+      if (!ditolak) popup.alert(T.judul, T.pesan);
       return;
     }
     router.push("/keranjang");

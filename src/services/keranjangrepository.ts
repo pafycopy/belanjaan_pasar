@@ -13,6 +13,7 @@ export interface KeranjangRepository {
   hapus(uid: string): Promise<ItemKeranjang[]>;
   hapusBanyak(uids: readonly string[]): Promise<ItemKeranjang[]>;
   kosongkan(): Promise<ItemKeranjang[]>;
+  ubahCatatan(uid: string, catatan: string): Promise<ItemKeranjang[]>;
 }
 
 const KUNCI = "belanjaan_pasar:keranjang:v1";
@@ -50,6 +51,15 @@ const keranjangLokal: KeranjangRepository = {
     const daftar = await baca();
     if (jumlah <= 0) return simpan(daftar.filter((i) => i.uid !== uid));
     return simpan(daftar.map((i) => (i.uid === uid ? { ...i, jumlah } : i)));
+  },
+
+  async ubahCatatan(uid, catatan) {
+    const daftar = await baca();
+    return simpan(
+      daftar.map((i) =>
+        i.uid === uid ? { ...i, catatan: catatan.trim() || undefined } : i,
+      ),
+    );
   },
 
   async hapus(uid) {

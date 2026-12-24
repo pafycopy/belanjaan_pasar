@@ -6,6 +6,7 @@ import { TEKS } from "@/data/teks";
 import { colors, radius, spacing } from "@/theme";
 import { BarisTagihan, TagihanTransfer } from "@/types/pembayaran";
 import { cariProduk, formatHarga } from "@/utils/produk";
+import { formatJumlah } from "@/utils/angka";
 
 type Props = {
   tagihan: Pick<TagihanTransfer, "invoice" | "baris" | "ongkir" | "labelOngkir" | "pengiriman" | "alamat">;
@@ -24,7 +25,7 @@ export function BarisProduk({ baris }: { baris: BarisTagihan }) {
           {baris.nama}
         </Text>
         <Text style={styles.keterangan}>{baris.catatan?.trim() ? `Catatan: ${baris.catatan.trim()}` : TEKS.keranjang.produkSegar}</Text>
-        {baris.jumlah > 1 ? (
+        {baris.jumlah !== 1? (
           <Text style={styles.jumlah}>{T.jumlah(baris.jumlah, formatHarga(baris.hargaSatuan))}</Text>
         ) : null}
       </View>

@@ -13,9 +13,8 @@ export function cariProduk(id?: string): Produk | undefined {
 }
 
 export function hitungSubtotal(harga: number, jumlah: number): number {
-  return harga * jumlah;
+  return Math.round(harga * jumlah);
 }
-
 // "ekor" -> "Ekor"
 export function kapital(teks: string): string {
   return teks.charAt(0).toUpperCase() + teks.slice(1);
