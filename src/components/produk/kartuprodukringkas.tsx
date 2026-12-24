@@ -4,26 +4,39 @@ import GambarProduk from "@/components/produk/gambarproduk";
 import { colors, radius, spacing } from "@/theme";
 import { Produk } from "@/types/produk";
 import { adaPromo, formatHarga, hematRupiah } from "@/utils/produk";
+import PerSatuan from "@/components/produk/persatuan";
 
 type Props = {
   produk: Produk;
-  onPress: () => void;   // buka detail produk
-  onTambah: () => void;  // tombol "+": tambah ke keranjang
+  onPress: () => void; // buka detail produk
+  onTambah: () => void; // tombol "+": tambah ke keranjang
 };
 
 // Kartu produk ringkas untuk daftar yang digeser ke samping (mis. "Produk Favorit Anda")
-export default function KartuProdukRingkas({ produk, onPress, onTambah }: Props) {
+export default function KartuProdukRingkas({
+  produk,
+  onPress,
+  onTambah,
+}: Props) {
   const promo = adaPromo(produk);
-  const adaRating = (produk.jumlahRating ?? 0) > 0 && (produk.ratingRata ?? 0) > 0;
+  const adaRating =
+    (produk.jumlahRating ?? 0) > 0 && (produk.ratingRata ?? 0) > 0;
   const deskripsi = produk.ringkas?.[0];
   const persenDiskon = promo
-    ? produk.persenDiskon ??
-      Math.round((((produk.hargaCoret ?? 0) - produk.harga) / (produk.hargaCoret || 1)) * 100)
+    ? (produk.persenDiskon ??
+      Math.round(
+        (((produk.hargaCoret ?? 0) - produk.harga) / (produk.hargaCoret || 1)) *
+          100,
+      ))
     : 0;
 
   return (
     <Pressable style={styles.kartu} onPress={onPress}>
-      <GambarProduk gambar={produk.gambar} style={styles.gambar} fit="contain" />
+      <GambarProduk
+        gambar={produk.gambar}
+        style={styles.gambar}
+        fit="contain"
+      />
 
       <Text style={styles.nama} numberOfLines={2}>
         {produk.nama}
@@ -44,6 +57,7 @@ export default function KartuProdukRingkas({ produk, onPress, onTambah }: Props)
           minimumFontScale={0.78}
         >
           {formatHarga(produk.harga)}
+          <PerSatuan satuan={produk.satuan} />
         </Text>
         {promo ? (
           <View style={styles.badgeDiskon}>
@@ -83,8 +97,12 @@ export default function KartuProdukRingkas({ produk, onPress, onTambah }: Props)
           {adaRating ? (
             <View style={styles.rating}>
               <Ionicons name="star" size={14} color={colors.gold} />
-              <Text style={styles.ratingTeks}>{(produk.ratingRata ?? 0).toFixed(1)}</Text>
-              <Text style={styles.jumlahUlasan}>({produk.jumlahRating} ulasan)</Text>
+              <Text style={styles.ratingTeks}>
+                {(produk.ratingRata ?? 0).toFixed(1)}
+              </Text>
+              <Text style={styles.jumlahUlasan}>
+                ({produk.jumlahRating} ulasan)
+              </Text>
             </View>
           ) : null}
         </View>
@@ -146,7 +164,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 3,
   },
-  teksBadgeDiskon: { color: "#C93636", fontSize: 10, lineHeight: 14, fontWeight: "500" },
+  teksBadgeDiskon: {
+    color: "#C93636",
+    fontSize: 10,
+    lineHeight: 14,
+    fontWeight: "500",
+  },
   infoDiskon: {
     flexDirection: "row",
     flexWrap: "nowrap",

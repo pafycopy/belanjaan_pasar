@@ -1,4 +1,3 @@
-import { Image } from "expo-image";
 import { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -25,9 +24,9 @@ import { colors, spacing } from "@/theme";
 import JumlahCustomSheet from "@/components/produk/jumlahcustomsheet";
 import { SATUAN_BAWAAN } from "@/data/produk";
 import { bulatJumlah } from "@/utils/angka";
+import KeranjangKosong from "@/components/keranjang/keranjangkosong";
 
 const T = TEKS.keranjang;
-const GAMBAR_KOSONG = require("../../assets/images/keranjang/empty-cart.svg");
 
 export default function Keranjang() {
   const router = useRouter();
@@ -119,30 +118,9 @@ export default function Keranjang() {
       <HeaderHijau judul={T.judul} />
 
       {kosong ? (
-        <ScrollView
-          style={styles.emptyScroll}
-          contentContainerStyle={styles.emptyContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.emptyHero}>
-            <Image
-              source={GAMBAR_KOSONG}
-              style={styles.emptyImage}
-              contentFit="contain"
-            />
-            <Text style={styles.emptyTitle}>{T.kosong.judul}</Text>
-          </View>
-
-          <RekomendasiProduk
-            produk={daftarProduk}
-            onPress={(produk) =>
-              router.push({
-                pathname: "/produk/[id]",
-                params: { id: produk.id },
-              })
-            }
-          />
-        </ScrollView>
+        <View style={styles.kosong}>
+          <KeranjangKosong onBelanja={() => router.dismissTo("/produk")} />
+        </View>
       ) : (
         <>
           {/* Di luar ScrollView supaya tetap menempel di atas saat daftar belanjaan di-scroll */}
@@ -210,6 +188,16 @@ export default function Keranjang() {
                 ))}
               </View>
             </View>
+
+            <RekomendasiProduk
+              produk={daftarProduk}
+              onPress={(produk) =>
+                router.push({
+                  pathname: "/produk/[id]",
+                  params: { id: produk.id },
+                })
+              }
+            />
           </ScrollView>
 
           <FooterBar bordered={false} background={colors.barBg}>
@@ -279,4 +267,5 @@ const styles = StyleSheet.create({
     color: colors.text,
     marginTop: 2,
   },
+  kosong: { flex: 1, justifyContent: "center" },
 });

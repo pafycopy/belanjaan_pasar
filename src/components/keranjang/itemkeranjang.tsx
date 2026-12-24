@@ -10,6 +10,7 @@ import { Produk } from "@/types/produk";
 import { formatBerat } from "@/utils/keranjang";
 import { formatHarga } from "@/utils/produk";
 import { formatJumlah } from "@/utils/angka";
+import PerSatuan from "@/components/produk/persatuan";
 
 type Props = {
   item: ItemKeranjang;
@@ -37,7 +38,7 @@ export default function ItemKeranjangCard({
   onKetik,
 }: Props) {
   const catatan = item.catatan?.trim();
-const jumlahSatuan = `${formatJumlah(item.jumlah)} ${produk.satuan ?? SATUAN_BAWAAN}`;
+  const jumlahSatuan = `${formatJumlah(item.jumlah)} ${produk.satuan ?? SATUAN_BAWAAN}`;
   const berat = (produk.beratBersihGram ?? 0) * item.jumlah;
   const teksBerat = berat > 0 ? formatBerat(berat) : "";
   // Hindari "2 kg · 2 kg" untuk produk yang satuannya sudah kg
@@ -75,7 +76,10 @@ const jumlahSatuan = `${formatJumlah(item.jumlah)} ${produk.satuan ?? SATUAN_BAW
             {produk.nama}
           </Text>
           <Text style={styles.satuan}>{keterangan}</Text>
-          <Text style={styles.harga}>{formatHarga(item.hargaSatuan)}</Text>
+          <Text style={styles.harga}>
+            {formatHarga(item.hargaSatuan)}
+            <PerSatuan satuan={produk.satuan} />
+          </Text>
         </View>
 
         <View style={styles.kontrol}>
@@ -99,9 +103,13 @@ const jumlahSatuan = `${formatJumlah(item.jumlah)} ${produk.satuan ?? SATUAN_BAW
             >
               <Ionicons name="remove" size={15} color={colors.textSoft} />
             </Pressable>
-            <Pressable onPress={onKetik} hitSlop={6} accessibilityLabel="Ketik jumlah">
-  <Text style={styles.jumlah}>{formatJumlah(item.jumlah)}</Text>
-</Pressable>
+            <Pressable
+              onPress={onKetik}
+              hitSlop={6}
+              accessibilityLabel="Ketik jumlah"
+            >
+              <Text style={styles.jumlah}>{formatJumlah(item.jumlah)}</Text>
+            </Pressable>
             <Pressable
               style={styles.stepButton}
               onPress={onTambah}

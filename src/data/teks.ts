@@ -213,8 +213,8 @@ export const TEKS = {
     dipilih: (jumlah: number) => `${jumlah} dipilih`,
     pilihProduk: (nama: string) => `Pilih ${nama}`,
     kosong: {
-      judul: "Belum Ada Pesanan",
-      rekomendasi: "Pilihan Belanjaan Pasar saat ini",
+      judul: "Keranjangmu Masih Kosong nih",
+      rekomendasi: "Rekomendasi Belanjaan Pasar Lainnya",
     },
     kapasitas: {
       judul: "Kapasitas Berat Bersih",

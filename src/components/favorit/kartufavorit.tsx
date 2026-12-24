@@ -6,6 +6,7 @@ import { TEKS } from "@/data/teks";
 import { colors, radius, spacing } from "@/theme";
 import { Produk } from "@/types/produk";
 import { formatHarga } from "@/utils/produk";
+import PerSatuan from "@/components/produk/persatuan";
 
 type Props = {
   produk: Produk;
@@ -17,13 +18,20 @@ export default function KartuFavorit({ produk, onDetail, onHapus }: Props) {
   return (
     <View style={styles.card}>
       <View style={styles.productRow}>
-        <GambarProduk gambar={produk.gambar} style={styles.image} fit="contain" />
+        <GambarProduk
+          gambar={produk.gambar}
+          style={styles.image}
+          fit="contain"
+        />
 
         <View style={styles.info}>
           <Text style={styles.name} numberOfLines={2}>
             {produk.nama}
           </Text>
-          <Text style={styles.price}>{formatHarga(produk.harga)}</Text>
+          <Text style={styles.price}>
+            {formatHarga(produk.harga)}
+            <PerSatuan satuan={produk.satuan} />
+          </Text>
         </View>
 
         <View style={styles.actions}>
