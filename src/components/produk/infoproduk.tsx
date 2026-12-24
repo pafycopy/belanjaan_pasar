@@ -7,7 +7,13 @@ import { formatSisaWaktu, useHitungMundur } from "@/hooks/usehitungmundur";
 import { useTerjualHariIni } from "@/hooks/useterjual";
 import { colors, radius, spacing } from "@/theme";
 import { Produk } from "@/types/produk";
-import { adaPromo, formatHarga, hematRupiah, persenDiskonProduk } from "@/utils/produk";
+import {
+  adaPromo,
+  formatHarga,
+  hematRupiah,
+  persenDiskonProduk,
+} from "@/utils/produk";
+import PerSatuan from "@/components/produk/persatuan";
 
 type Props = {
   produk: Produk;
@@ -28,7 +34,11 @@ function formatBerat(gram: number): string {
 // 3) harga + harga coret (kiri), stok (kanan)
 // 4) hemat (kiri), hitung mundur promo (kanan)
 // 5) chip berat (kiri), nama pasar (kanan)
-export default function InfoProduk({ produk, favorit, onToggleFavorit }: Props) {
+export default function InfoProduk({
+  produk,
+  favorit,
+  onToggleFavorit,
+}: Props) {
   const skalaHati = useRef(new Animated.Value(1)).current;
   const terjual = useTerjualHariIni(produk.id);
   const promo = adaPromo(produk);
@@ -69,7 +79,11 @@ export default function InfoProduk({ produk, favorit, onToggleFavorit }: Props) 
         </View>
 
         <View style={styles.rating}>
-          <Ionicons name="star" size={adaRating ? 30 : 18} color={colors.gold} />
+          <Ionicons
+            name="star"
+            size={adaRating ? 30 : 18}
+            color={colors.gold}
+          />
           {adaRating ? (
             <Text style={styles.angkaRating}>{rating.toFixed(1)}</Text>
           ) : (
@@ -85,7 +99,9 @@ export default function InfoProduk({ produk, favorit, onToggleFavorit }: Props) 
           onPress={tekanFavorit}
           hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel={favorit ? "Hapus dari favorit" : "Tambah ke favorit"}
+          accessibilityLabel={
+            favorit ? "Hapus dari favorit" : "Tambah ke favorit"
+          }
         >
           <Animated.View style={{ transform: [{ scale: skalaHati }] }}>
             <Ionicons
@@ -110,26 +126,41 @@ export default function InfoProduk({ produk, favorit, onToggleFavorit }: Props) 
       {/* 3. harga kiri, stok kanan */}
       <View style={styles.barisHarga}>
         <View style={styles.hargaKiri}>
-          <Text style={styles.harga}>{formatHarga(produk.harga)}</Text>
+          <Text style={styles.harga}>
+            {formatHarga(produk.harga)}
+            <PerSatuan satuan={produk.satuan} />
+          </Text>
           {promo && produk.hargaCoret ? (
-            <Text style={styles.hargaCoret}>{formatHarga(produk.hargaCoret)}</Text>
+            <Text style={styles.hargaCoret}>
+              {formatHarga(produk.hargaCoret)}
+            </Text>
           ) : null}
         </View>
         {produk.stok != null ? (
           <View style={styles.stok}>
             <Ionicons name="cart" size={18} color={colors.green} />
-            <Text style={styles.teksStok}>{TEKS.produk.stok(produk.stok, satuan)}</Text>
+            <Text style={styles.teksStok}>
+              {TEKS.produk.stok(produk.stok, satuan)}
+            </Text>
           </View>
         ) : null}
       </View>
 
       {promo ? (
         <View style={styles.barisPromo}>
-          <Text style={styles.teksHemat}>Hemat {formatHarga(hematRupiah(produk))}</Text>
+          <Text style={styles.teksHemat}>
+            Hemat {formatHarga(hematRupiah(produk))}
+          </Text>
           {sisa && !sisa.habis ? (
             <View style={styles.pillWaktu}>
-              <Ionicons name="time-outline" size={16} color={colors.textStrong} />
-              <Text style={styles.teksWaktu}>Berakhir {formatSisaWaktu(sisa)}</Text>
+              <Ionicons
+                name="time-outline"
+                size={16}
+                color={colors.textStrong}
+              />
+              <Text style={styles.teksWaktu}>
+                Berakhir {formatSisaWaktu(sisa)}
+              </Text>
             </View>
           ) : null}
         </View>
@@ -148,12 +179,16 @@ export default function InfoProduk({ produk, favorit, onToggleFavorit }: Props) 
           <View style={styles.chipKiri}>
             {produk.beratBersihGram ? (
               <View style={styles.chipBerat}>
-                <Text style={styles.teksChip}>Berat Bersih {formatBerat(produk.beratBersihGram)}</Text>
+                <Text style={styles.teksChip}>
+                  Berat Bersih {formatBerat(produk.beratBersihGram)}
+                </Text>
               </View>
             ) : null}
             {produk.beratHidupGram ? (
               <View style={styles.chipBerat}>
-                <Text style={styles.teksChip}>Berat Hidup {formatBerat(produk.beratHidupGram)}</Text>
+                <Text style={styles.teksChip}>
+                  Berat Hidup {formatBerat(produk.beratHidupGram)}
+                </Text>
               </View>
             ) : null}
           </View>
@@ -163,7 +198,8 @@ export default function InfoProduk({ produk, favorit, onToggleFavorit }: Props) 
 
       {produk.beratHidupGram ? (
         <Text style={styles.catatanBerat}>
-          Berat hidup adalah berat sebelum dipotong dan dibersihkan. Berat bersih adalah berat yang Anda terima.
+          Berat hidup adalah berat sebelum dipotong dan dibersihkan. Berat
+          bersih adalah berat yang Anda terima.
         </Text>
       ) : null}
     </View>
@@ -173,7 +209,7 @@ export default function InfoProduk({ produk, favorit, onToggleFavorit }: Props) 
 const styles = StyleSheet.create({
   kartu: {
     backgroundColor: colors.white,
-    marginTop: -24, 
+    marginTop: -24,
     padding: spacing.lg,
     gap: spacing.md,
   },
@@ -185,7 +221,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     gap: spacing.sm,
   },
-  tagKiri: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  tagKiri: {
+    flex: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+  },
   tagKategori: {
     backgroundColor: colors.mintFade,
     paddingHorizontal: 10,
@@ -205,20 +247,51 @@ const styles = StyleSheet.create({
   teksPudar: { fontSize: 12, color: colors.textSoft },
 
   // 2. nama
-  barisNama: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: spacing.md },
-  nama: { flex: 1, fontSize: 20, fontWeight: "700", color: colors.textStrong, lineHeight: 28 },
+  barisNama: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: spacing.md,
+  },
+  nama: {
+    flex: 1,
+    fontSize: 20,
+    fontWeight: "700",
+    color: colors.textStrong,
+    lineHeight: 28,
+  },
   ringkas: { fontSize: 13, lineHeight: 19, color: colors.textSoft },
 
   // 3. harga + stok
-  barisHarga: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
-  hargaKiri: { flexShrink: 1, flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", gap: 8 },
+  barisHarga: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
+  },
+  hargaKiri: {
+    flexShrink: 1,
+    flexDirection: "row",
+    alignItems: "baseline",
+    flexWrap: "wrap",
+    gap: 8,
+  },
   harga: { fontSize: 26, fontWeight: "800", color: colors.dark },
-  hargaCoret: { fontSize: 16, color: colors.placeholder, textDecorationLine: "line-through" },
+  hargaCoret: {
+    fontSize: 16,
+    color: colors.placeholder,
+    textDecorationLine: "line-through",
+  },
   stok: { flexDirection: "row", alignItems: "center", gap: 6 },
   teksStok: { fontSize: 14, color: colors.textSoft },
 
   // 4. hemat + hitung mundur
-  barisPromo: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
+  barisPromo: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
+  },
   teksHemat: { fontSize: 14, fontWeight: "700", color: colors.primaryDeep },
   pillWaktu: {
     flexDirection: "row",
@@ -234,7 +307,12 @@ const styles = StyleSheet.create({
   teksTerjual: { fontSize: 12, fontWeight: "600", color: colors.orange },
 
   // 5. berat + pasar
-  barisBerat: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
+  barisBerat: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
+  },
   chipKiri: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chipBerat: {
     backgroundColor: colors.primarySoft,
@@ -243,6 +321,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   teksChip: { fontSize: 12, fontWeight: "500", color: colors.textSoft },
-  pasar: { flexShrink: 0, maxWidth: "40%", fontSize: 12, fontWeight: "800", color: colors.textStrong, textAlign: "right" },
+  pasar: {
+    flexShrink: 0,
+    maxWidth: "40%",
+    fontSize: 12,
+    fontWeight: "800",
+    color: colors.textStrong,
+    textAlign: "right",
+  },
   catatanBerat: { fontSize: 12, lineHeight: 18, color: colors.muted },
 });

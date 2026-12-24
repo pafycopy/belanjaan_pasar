@@ -3,6 +3,7 @@ import GambarProduk from "@/components/produk/gambarproduk";
 import { colors, radius, spacing } from "@/theme";
 import { BarisKeranjang, formatKg } from "@/utils/keranjang";
 import { formatHarga } from "@/utils/produk";
+import { formatJumlah } from "@/utils/angka";
 
 type Props = { baris: readonly BarisKeranjang[] };
 
@@ -23,7 +24,7 @@ export default function ProdukCheckout({ baris }: Props) {
               <GambarProduk gambar={produk.gambar} style={styles.gambar} fit="contain" />
               <View style={styles.info}>
                 <Text style={styles.nama}>{produk.nama}</Text>
-                <Text style={styles.detail}>{item.jumlah} {produk.satuan ?? "pcs"} · {formatBerat(berat)}</Text>
+                <Text style={styles.detail}>{formatJumlah(item.jumlah)} {produk.satuan ?? "pcs"} · {formatBerat(Math.round(berat))}</Text>
                 {item.catatan?.trim() ? <Text style={styles.catatan}>Catatan: {item.catatan.trim()}</Text> : null}
                 <Text style={styles.harga}>{formatHarga(item.hargaSatuan * item.jumlah)}</Text>
               </View>

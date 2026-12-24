@@ -13,13 +13,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { popup } from "@/components/ui/popup";
+import { formatJumlah } from "@/utils/angka";
 import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
 
 type ItemNilai = { id: string; nama: string; jumlah?: string; gambar?: any };
@@ -50,7 +51,7 @@ export default function HalamanPenilaian() {
       ? pesananProduk.baris.map((b) => ({
           id: b.produkId,
           nama: b.nama,
-          jumlah: `${b.jumlah} item`,
+          jumlah: `${formatJumlah(b.jumlah)} item`,
           gambar: cariProduk(b.produkId)?.gambar,
         }))
       : [];

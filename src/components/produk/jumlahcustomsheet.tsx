@@ -2,6 +2,7 @@ import { useState } from "react";
 import { StyleSheet } from "react-native";
 import { TEKS } from "@/data/teks";
 import { FIELD_JUMLAH_CUSTOM } from "@/data/produk";
+import { bacaJumlah, formatJumlah, MIN_JUMLAH } from "@/utils/angka";
 import BottomSheet from "@/components/ui/bottomsheet";
 import Button from "@/components/ui/button";
 import TextField from "@/components/ui/textfield";
@@ -15,13 +16,19 @@ type Props = {
 };
 
 // Lembar untuk mengetik jumlah sendiri (di luar tombol cepat)
-export default function JumlahCustomSheet({ awal, maks, satuan, onTerapkan, onTutup }: Props) {
-  const [teks, setTeks] = useState(String(awal));
+export default function JumlahCustomSheet({
+  awal,
+  maks,
+  satuan,
+  onTerapkan,
+  onTutup,
+}: Props) {
+  const [teks, setTeks] = useState(formatJumlah(awal));
   const [error, setError] = useState<string | undefined>();
 
   const terapkan = () => {
-    const n = Number(teks);
-    if (!/^\d{1,3}$/.test(teks.trim()) || n < 1 || n > maks) {
+    const n = bacaJumlah(teks);
+    if (n === null || n < MIN_JUMLAH || n > maks) {
       setError(TEKS.produk.jumlahCustom.galat(maks));
       return;
     }
@@ -31,7 +38,10 @@ export default function JumlahCustomSheet({ awal, maks, satuan, onTerapkan, onTu
   return (
     <BottomSheet title={TEKS.produk.jumlahCustom.judul} onClose={onTutup}>
       <TextField
-        field={{ ...FIELD_JUMLAH_CUSTOM, label: TEKS.produk.jumlahCustom.label(satuan) }}
+        field={{
+          ...FIELD_JUMLAH_CUSTOM,
+          label: TEKS.produk.jumlahCustom.label(satuan),
+        }}
         value={teks}
         onChangeText={(v) => {
           setTeks(v);
@@ -39,7 +49,11 @@ export default function JumlahCustomSheet({ awal, maks, satuan, onTerapkan, onTu
         }}
         error={error}
       />
-      <Button label={TEKS.produk.jumlahCustom.terapkan} onPress={terapkan} style={styles.tombol} />
+      <Button
+        label={TEKS.produk.jumlahCustom.terapkan}
+        onPress={terapkan}
+        style={styles.tombol}
+      />
     </BottomSheet>
   );
 }

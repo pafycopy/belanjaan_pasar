@@ -14,6 +14,7 @@ import { colors, radius, spacing } from "@/theme";
 import { Produk } from "@/types/produk";
 import { adaPromo, formatHarga, hematRupiah } from "@/utils/produk";
 import { useRef } from "react";
+import PerSatuan from "@/components/produk/persatuan";
 
 export const LEBAR_KARTU_GESER = 190;
 
@@ -25,7 +26,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-const LATAR_DISKON = "#fbcaca"; 
+const LATAR_DISKON = "#fbcaca";
 
 export default function KartuProduk({
   produk,
@@ -135,6 +136,7 @@ export default function KartuProduk({
             minimumFontScale={0.78}
           >
             {formatHarga(produk.harga)}
+            <PerSatuan satuan={produk.satuan} />
           </Text>
           {promo ? (
             <View style={styles.badgeDiskon}>
@@ -202,7 +204,7 @@ const styles = StyleSheet.create({
   ditekan: { transform: [{ scale: 0.97 }] },
   badgeDiskon: {
     flexShrink: 0,
-     backgroundColor: LATAR_DISKON,
+    backgroundColor: LATAR_DISKON,
     borderRadius: radius.pill,
     paddingHorizontal: 8,
     paddingVertical: 3,

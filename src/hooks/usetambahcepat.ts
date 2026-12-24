@@ -15,11 +15,12 @@ export function useTambahCepat() {
 
   return async (produk: Produk) => {
     try {
-      await tambah({
+      const berhasil = await tambah({
         produkId: produk.id,
         jumlah: 1,
         hargaSatuan: produk.harga,
       });
+      if (!berhasil) return;
       popup.alert(T.berhasil.judul, T.berhasil.pesan(produk.nama, 1), [
         { text: T.berhasil.lanjut, style: "cancel" },
         { text: T.berhasil.lihat, onPress: () => router.push("/keranjang") },

@@ -1,0 +1,50 @@
+<svg width="240" height="220" viewBox="0 0 240 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="troli" x1="40" y1="90" x2="190" y2="180" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3CBF45"/><stop offset="1" stop-color="#0B7A38"/>
+    </linearGradient>
+    <linearGradient id="daunMuda" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#76C32B"/><stop offset="1" stop-color="#C1E83A"/>
+    </linearGradient>
+    <linearGradient id="daunTua" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#0E6B35"/><stop offset="1" stop-color="#033A1F"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="120" cy="108" r="100" fill="#FFFFFF" opacity="0.6"/>
+  <circle cx="120" cy="108" r="78" fill="#DDF2DF"/>
+  <ellipse cx="124" cy="199" rx="66" ry="7" fill="#0B5D2A" opacity="0.12"/>
+
+  <path d="M120 140 C118 112 124 92 140 76" stroke="#0B6B33" stroke-width="5" stroke-linecap="round"/>
+
+  <path d="M119 116 C82 112 62 82 62 44 C100 46 128 74 119 116 Z" fill="url(#daunTua)"/>
+  <path d="M114 108 C103 86 90 70 75 56" stroke="#8FD16A" stroke-width="2.5" stroke-linecap="round"/>
+
+  <path d="M124 78 C106 62 106 40 120 22 C137 38 139 60 124 78 Z" fill="url(#daunMuda)"/>
+  <path d="M123 70 C122 57 121 47 120 36" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+
+  <path d="M130 100 C126 68 144 48 174 44 C178 74 162 98 130 100 Z" fill="url(#daunMuda)"/>
+  <path d="M136 94 C146 79 155 68 165 56" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+
+  <path d="M124 134 C98 132 82 116 80 90 C108 90 126 106 124 134 Z" fill="url(#daunMuda)"/>
+  <path d="M118 128 C110 115 101 106 90 98" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+
+  <path d="M124 134 C132 108 152 100 176 104 C168 128 148 140 124 134 Z" fill="#4DAF35"/>
+  <path d="M131 130 C142 120 153 114 164 110" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+
+  <path d="M34 82 H56 C61 82 64 85 66 90 L89 154 C91 160 87 166 80 166 C73 166 70 171 70 175 C70 180 74 183 80 183 H174" stroke="url(#troli)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M87 148 L93 155 C95 157 98 157 102 156 L170 148 C175 147 178 144 179 140 L192 94" stroke="url(#troli)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <circle cx="92" cy="193" r="11" fill="#043D20"/><circle cx="92" cy="193" r="4" fill="#FFFFFF"/>
+  <circle cx="160" cy="193" r="11" fill="#043D20"/><circle cx="160" cy="193" r="4" fill="#FFFFFF"/>
+
+  <path d="M44 44 L47 52 L55 55 L47 58 L44 66 L41 58 L33 55 L41 52 Z" fill="#F59A23"/>
+  <path d="M199 58 L201 64 L207 66 L201 68 L199 74 L197 68 L191 66 L197 64 Z" fill="#76C32B"/>
+  <circle cx="210" cy="126" r="4" fill="#F59A23"/>
+  <circle cx="32" cy="128" r="5" fill="#76C32B"/>
+  
+    <path d="M181 62 L176 79 L195 68 Z" fill="#F59A23"/>
+  <circle cx="196" cy="48" r="24" fill="#F59A23" stroke="#FFFFFF" stroke-width="4"/>
+  <path d="M188 42 C188 36 192 33 197 33 C202 33 205 36 205 41 C205 47 196 47 196 54" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="196" cy="63" r="3.2" fill="#FFFFFF"/>
+</svg>

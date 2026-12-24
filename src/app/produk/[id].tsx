@@ -101,12 +101,13 @@ function IsiDetail({ produk }: { produk: Produk }) {
     if (menambah) return;
     setMenambah(true);
     try {
-      await tambah({
+      const berhasil = await tambah({
         produkId: produk.id,
         jumlah,
         hargaSatuan: produk.harga,
         catatan: catatan.trim() || undefined,
       });
+      if (!berhasil) return;
       popup.alert(
         T.keranjang.berhasil.judul,
         T.keranjang.berhasil.pesan(produk.nama, jumlah),
