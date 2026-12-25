@@ -18,12 +18,12 @@ import { popup } from "@/components/ui/popup";
 
 type FavoritContextValue = {
   idServer: number[];
-  ids: string[]; 
+  ids: string[];
   jumlah: number;
   memuat: boolean;
   isFavorit: (produkId: string) => boolean;
   toggle: (produkId: string) => Promise<void>;
-  hapus: (produkId: string) => Promise<void>;
+  hapus: (idProduk: number) => Promise<void>;
 };
 
 const FavoritContext = createContext<FavoritContextValue | null>(null);
@@ -93,9 +93,7 @@ export function FavoritProvider({ children }: { children: ReactNode }) {
     return x !== undefined && idProduk.includes(x);
   };
 
-  // Optimistis: tampilan berubah dulu, dikembalikan bila server menolak
-  const ubah = async (produkId: string, jadiFavorit: boolean) => {
-    const x = idProdukDari(produkId);
+  const ubah = async (x: number | undefined, jadiFavorit: boolean) => {
     if (x === undefined)
       throw new Error("Produk belum dikenali, coba muat ulang.");
 
@@ -118,7 +116,7 @@ export function FavoritProvider({ children }: { children: ReactNode }) {
     const jadiFavorit = !isFavorit(produkId);
 
     try {
-      await ubah(produkId, jadiFavorit);
+      await ubah(idProdukDari(produkId), jadiFavorit);
     } catch (error) {
       popup.alert(
         "Favorit gagal disimpan",
@@ -135,11 +133,19 @@ export function FavoritProvider({ children }: { children: ReactNode }) {
     );
   };
 
-  const hapus = (produkId: string) => ubah(produkId, false);
+  const hapus = (x: number) => ubah(x, false);
 
   return (
     <FavoritContext.Provider
-       value={{ idServer: idProduk, ids, jumlah: ids.length, memuat, isFavorit, toggle, hapus }}
+      value={{
+        idServer: idProduk,
+        ids,
+        jumlah: ids.length,
+        memuat,
+        isFavorit,
+        toggle,
+        hapus,
+      }}
     >
       <View style={styles.root}>
         {children}

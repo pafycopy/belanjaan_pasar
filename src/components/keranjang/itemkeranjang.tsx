@@ -7,7 +7,7 @@ import { TEKS } from "@/data/teks";
 import { colors, radius, spacing } from "@/theme";
 import { ItemKeranjang } from "@/types/keranjang";
 import { Produk } from "@/types/produk";
-import { formatBerat } from "@/utils/keranjang";
+import { formatBerat, stokHabis } from "@/utils/keranjang";
 import { formatHarga } from "@/utils/produk";
 import { formatJumlah } from "@/utils/angka";
 import PerSatuan from "@/components/produk/persatuan";
@@ -38,6 +38,7 @@ export default function ItemKeranjangCard({
   onKetik,
 }: Props) {
   const catatan = item.catatan?.trim();
+  const habis = stokHabis(produk);
   const jumlahSatuan = `${formatJumlah(item.jumlah)} ${produk.satuan ?? SATUAN_BAWAAN}`;
   const berat = (produk.beratBersihGram ?? 0) * item.jumlah;
   const teksBerat = berat > 0 ? formatBerat(berat) : "";
@@ -56,18 +57,19 @@ export default function ItemKeranjangCard({
       <View style={styles.atas}>
         <Pressable
           onPress={onPilih}
-          style={styles.radio}
+          disabled={habis}
+          style={[styles.radio, habis && styles.pudar]}
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: dipilih }}
+          accessibilityState={{ checked: dipilih && !habis, disabled: habis }}
           accessibilityLabel={TEKS.keranjang.pilihProduk(produk.nama)}
           hitSlop={12}
         >
-          <Radio dipilih={dipilih} ukuran={20} />
+          <Radio dipilih={dipilih && !habis} ukuran={20} />
         </Pressable>
 
         <GambarProduk
           gambar={produk.gambar}
-          style={styles.gambar}
+          style={[styles.gambar, habis && styles.pudar]}
           fit="contain"
         />
 
@@ -76,10 +78,14 @@ export default function ItemKeranjangCard({
             {produk.nama}
           </Text>
           <Text style={styles.satuan}>{keterangan}</Text>
-          <Text style={styles.harga}>
-            {formatHarga(item.hargaSatuan)}
-            <PerSatuan satuan={produk.satuan} />
-          </Text>
+          {habis ? (
+            <Text style={styles.habis}>Tidak tersedia</Text>
+          ) : (
+            <Text style={styles.harga}>
+              {formatHarga(item.hargaSatuan)}
+              <PerSatuan satuan={produk.satuan} />
+            </Text>
+          )}
         </View>
 
         <View style={styles.kontrol}>
@@ -93,7 +99,7 @@ export default function ItemKeranjangCard({
             <Ionicons name="close" size={17} color={colors.textSoft} />
           </Pressable>
 
-          <View style={styles.stepper}>
+          <View style={[styles.stepper, habis && styles.sembunyi]}>
             <Pressable
               style={styles.stepButton}
               onPress={onKurang}
@@ -218,4 +224,12 @@ const styles = StyleSheet.create({
   catatanTeks: { flex: 1, fontSize: 12, lineHeight: 16, color: colors.text },
   catatanKosong: { color: colors.muted, fontStyle: "italic" },
   edit: { fontSize: 12, fontWeight: "700", color: colors.primary },
+  pudar: { opacity: 0.4 },
+  sembunyi: { display: "none" },
+  habis: {
+    color: colors.danger,
+    fontSize: 13,
+    fontWeight: "700",
+    marginTop: 3,
+  },
 });

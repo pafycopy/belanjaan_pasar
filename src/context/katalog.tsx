@@ -34,6 +34,7 @@ type KatalogContextValue = {
   muatUlang: () => void;
   /** Ambil detail satu produk (deskripsi, batas promo) dan simpan. Melempar ApiError bila gagal. */
   muatDetail: (id: string) => Promise<ProdukKatalog>;
+  segarkan: () => Promise<void>;
 };
 
 const KatalogContext = createContext<KatalogContextValue | null>(null);
@@ -109,6 +110,18 @@ export function KatalogProvider({ children }: { children: ReactNode }) {
   }, [hidrasi, memuatAlamat, latitude, longitude, pasarId, percobaan]);
 
   const muatUlang = useCallback(() => setPercobaan((n) => n + 1), []);
+  const segarkan = useCallback(async () => {
+    const baru = await produkRepository.muatKatalog({
+      latitude,
+      longitude,
+      pasarId,
+    });
+    katalogStore.isi(baru.produk);
+    setKatalog(baru);
+    setPesanGalat(null);
+    setStatus("siap");
+    void produkRepository.simpanCache(baru).catch(() => {});
+  }, [latitude, longitude, pasarId]);
 
   const muatDetail = useCallback(async (id: string) => {
     const detail = await produkRepository.muatDetail(id);
@@ -134,9 +147,20 @@ export function KatalogProvider({ children }: { children: ReactNode }) {
       semua,
       versi,
       muatUlang,
+      segarkan,
       muatDetail,
     }),
-    [katalog, kategori, status, pesanGalat, semua, versi, muatUlang, muatDetail],
+    [
+      katalog,
+      kategori,
+      status,
+      pesanGalat,
+      semua,
+      versi,
+      muatUlang,
+      segarkan,
+      muatDetail,
+    ],
   );
 
   // Tunggu cache terbaca (sekejap) agar layar yang memakai cariProduk() tidak mulai dengan katalog kosong.

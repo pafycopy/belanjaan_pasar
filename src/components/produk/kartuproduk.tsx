@@ -15,6 +15,7 @@ import { Produk } from "@/types/produk";
 import { adaPromo, formatHarga, hematRupiah } from "@/utils/produk";
 import { useRef } from "react";
 import PerSatuan from "@/components/produk/persatuan";
+import { stokHabis } from "@/utils/keranjang";
 
 export const LEBAR_KARTU_GESER = 190;
 
@@ -81,6 +82,7 @@ export default function KartuProduk({
         gambar={produk.gambar}
         style={styles.gambar}
         fit="contain"
+        habis={stokHabis(produk)}
       />
 
       <View style={styles.barisNama}>
