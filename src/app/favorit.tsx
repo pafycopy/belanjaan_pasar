@@ -11,33 +11,64 @@ import { JUMLAH_NOTIFIKASI_BARU } from "@/data/notifikasi";
 import { KATEGORI_PRODUK_SEMUA } from "@/data/produk";
 import { TEKS } from "@/data/teks";
 import { colors, radius, spacing } from "@/theme";
-import { Produk } from "@/types/produk";
-import { produkDariIds, saringFavorit } from "@/utils/favorit";
+import TarikSegarkan from "@/components/ui/tariksegarkan";
+import { useAlamat } from "@/context/alamat";
+import { useSesi } from "@/context/sesi";
+import { favoritRepository, ProdukFavorit } from "@/services/favoritrepository";
+import { saringFavorit } from "@/utils/favorit";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
 import { popup } from "@/components/ui/popup";
-import {
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View
-} from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 const T = TEKS.favorit;
 
 export default function FavoritScreen() {
   const router = useRouter();
-  const { ids, jumlah, memuat, hapus } = useFavorit();
-  const { semua, kategori } = useKatalog();
+  const { idServer, hapus } = useFavorit();
+  const { kategori, pasar } = useKatalog();
+  const { masuk } = useSesi();
+  const { terpilih } = useAlamat();
   const [cari, setCari] = useState("");
   const [filter, setFilter] = useState(FILTER_FAVORIT_SEMUA);
-  const [targetHapus, setTargetHapus] = useState<Produk | null>(null);
+  const [targetHapus, setTargetHapus] = useState<ProdukFavorit | null>(null);
+  const [data, setData] = useState<{
+    pasarId: number;
+    produk: ProdukFavorit[];
+  }>();
+  const [galat, setGalat] = useState(false);
 
+  const pasarId = masuk ? (terpilih?.pasarId ?? pasar?.id) : undefined;
+  const pasarRef = useRef(pasarId);
+  pasarRef.current = pasarId;
+
+  const muat = useCallback(async () => {
+    if (pasarId === undefined) return;
+    const produk = await favoritRepository.ambilProduk(pasarId);
+    if (pasarRef.current !== pasarId) return; // respons pasar lama, abaikan
+    setData({ pasarId, produk });
+    setGalat(false);
+  }, [pasarId]);
+
+  // Dimuat tiap layar dibuka dan tiap pasar berganti
+  useFocusEffect(
+    useCallback(() => {
+      muat().catch(() => setGalat(true));
+    }, [muat]),
+  );
+
+  const semuaFavorit = useMemo(
+    () =>
+      data && data.pasarId === pasarId
+        ? data.produk.filter((p) => idServer.includes(p.idProduk))
+        : [],
+    [data, pasarId, idServer],
+  );
+  const memuat = !galat && pasarId !== undefined && data?.pasarId !== pasarId;
   const daftarFavorit = useMemo(
-    () => saringFavorit(produkDariIds(ids, semua), cari, filter),
-    [ids, semua, cari, filter],
+    () => saringFavorit(semuaFavorit, cari, filter),
+    [semuaFavorit, cari, filter],
   );
   const filterFavorit = useMemo(
     () => [
@@ -46,12 +77,11 @@ export default function FavoritScreen() {
     ],
     [kategori],
   );
-  const belumAdaFavorit = ids.length === 0;
-
+  const belumAdaFavorit = semuaFavorit.length === 0;
   const konfirmasiHapus = async () => {
     if (!targetHapus) return;
     try {
-      await hapus(targetHapus.id);
+      await hapus(targetHapus.idProduk);
     } catch {
       popup.alert(T.gagalHapus.judul, T.gagalHapus.pesan);
     } finally {
@@ -68,13 +98,16 @@ export default function FavoritScreen() {
       />
 
       <ScrollView
+        refreshControl={<TarikSegarkan muat={muat} />}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
         <View style={styles.titleBar}>
           <Text style={styles.title}>{T.daftarJudul}</Text>
           <View style={styles.countPill}>
-            <Text style={styles.countText}>{T.jumlah(jumlah)}</Text>
+            <Text style={styles.countText}>
+              {T.jumlah(semuaFavorit.length)}
+            </Text>
           </View>
         </View>
 
@@ -99,10 +132,13 @@ export default function FavoritScreen() {
 
         {memuat ? (
           <ScreenState loading />
+        ) : galat && belumAdaFavorit ? (
+          <ScreenState message="Favorit belum bisa dimuat. Tarik ke bawah untuk mencoba lagi." />
         ) : daftarFavorit.length > 0 ? (
           <View style={styles.list}>
             {daftarFavorit.map((produk) => (
               <KartuFavorit
+                namaPasar={terpilih?.pasarNama ?? pasar?.nama}
                 key={produk.id}
                 produk={produk}
                 onDetail={() =>

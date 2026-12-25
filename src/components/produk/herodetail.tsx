@@ -17,8 +17,12 @@ export default function HeroDetail({ produk }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <GambarProduk gambar={produk.gambar} style={styles.foto} fit="cover" />
-
+      <GambarProduk
+        gambar={produk.gambar}
+        style={styles.foto}
+        fit="cover"
+        habis={habis}
+      />
       {/* gradasi tipis di bawah supaya penanda stok terbaca di foto terang */}
       <LinearGradient
         colors={["transparent", alpha.black30]}
@@ -26,12 +30,10 @@ export default function HeroDetail({ produk }: Props) {
         pointerEvents="none"
       />
 
-      {menipis || habis ? (
-        <View style={[styles.penandaStok, habis && styles.penandaHabis]}>
-          <Ionicons name={habis ? "close-circle" : "flame"} size={14} color={colors.white} />
-          <Text style={styles.teksStok}>
-            {habis ? "Stok habis" : `Sisa ${stok} ${satuan}`}
-          </Text>
+      {menipis ? (
+        <View style={styles.penandaStok}>
+          <Ionicons name="flame" size={14} color={colors.white} />
+          <Text style={styles.teksStok}>{`Sisa ${stok} ${satuan}`}</Text>
         </View>
       ) : null}
     </View>
@@ -45,7 +47,7 @@ const styles = StyleSheet.create({
   penandaStok: {
     position: "absolute",
     left: spacing.md,
-    bottom: 36, // di atas lengkungan kartu info yang menimpa foto
+    bottom: 36, 
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -54,6 +56,5 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: radius.pill,
   },
-  penandaHabis: { backgroundColor: colors.couponInactive },
   teksStok: { color: colors.white, fontSize: 12, fontWeight: "700" },
 });

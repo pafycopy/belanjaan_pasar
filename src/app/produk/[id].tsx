@@ -23,6 +23,7 @@ import { Produk } from "@/types/produk";
 import { cariProduk, hitungSubtotal } from "@/utils/produk";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+import TarikSegarkan from "@/components/ui/tariksegarkan";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -96,6 +97,7 @@ function IsiDetail({ produk }: { produk: Produk }) {
   const [catatan, setCatatan] = useState("");
   const [sheetCustom, setSheetCustom] = useState(false);
   const [menambah, setMenambah] = useState(false);
+  const { muatDetail } = useKatalog();
 
   const tambahKeKeranjang = async () => {
     if (menambah) return;
@@ -132,6 +134,7 @@ function IsiDetail({ produk }: { produk: Produk }) {
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
+        refreshControl={<TarikSegarkan muat={() => muatDetail(produk.id)} />}
         contentContainerStyle={styles.isi}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}

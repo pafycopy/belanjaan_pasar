@@ -18,6 +18,7 @@ import {
   formatBerat,
   hitungBeratGram,
   hitungSubtotal,
+  stokHabis,
 } from "@/utils/keranjang";
 import EditCatatan from "@/components/keranjang/editcatatan";
 import { cariProduk } from "@/utils/produk";
@@ -26,6 +27,7 @@ import JumlahCustomSheet from "@/components/produk/jumlahcustomsheet";
 import { SATUAN_BAWAAN } from "@/data/produk";
 import { bulatJumlah } from "@/utils/angka";
 import KeranjangKosong from "@/components/keranjang/keranjangkosong";
+import TarikSegarkan from "@/components/ui/tariksegarkan";
 
 const T = TEKS.keranjang;
 
@@ -35,7 +37,6 @@ export default function Keranjang() {
   const { item, pasarLain, memuat, muatUlang, ubahJumlah, ubahCatatan, hapus } =
     useKeranjang();
 
-  // Muat ulang tiap layar dibuka, supaya harga dan stok terbaru
   useFocusEffect(
     useCallback(() => {
       muatUlang().catch(() => {});
@@ -63,9 +64,11 @@ export default function Keranjang() {
   );
   const kosong = !memuat && baris.length === 0;
 
-  // Hanya produk yang dipilih (radio) yang dihitung berat dan tagihannya
   const barisDipilih = useMemo(
-    () => baris.filter(({ item: i }) => dipilih.has(i.uid)),
+    () =>
+      baris.filter(
+        ({ item: i, produk }) => dipilih.has(i.uid) && !stokHabis(produk),
+      ),
     [baris, dipilih],
   );
   const adaDipilih = barisDipilih.length > 0;
@@ -129,7 +132,7 @@ export default function Keranjang() {
       {kosong ? (
         <View style={styles.kosong}>
           <KeranjangKosong onBelanja={() => router.dismissTo("/produk")} />
-                      <InfoPasarLain
+          <InfoPasarLain
             daftar={pasarLain}
             onGantiAlamat={() => router.push("/alamat")}
           />
@@ -144,6 +147,7 @@ export default function Keranjang() {
           />
 
           <ScrollView
+            refreshControl={<TarikSegarkan muat={muatUlang} />}
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
             scrollEventThrottle={16}

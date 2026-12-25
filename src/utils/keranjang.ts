@@ -33,6 +33,9 @@ export function gabungkanItem(
 
 export type BarisKeranjang = { item: ItemKeranjang; produk: Produk };
 
+export const stokHabis = (produk: Produk) =>
+  produk.stok != null && produk.stok <= 0;
+
 // Pasangkan item keranjang dengan produknya. Stok dari server lebih baru daripada cache katalog.
 export function barisDenganProduk(
   daftar: readonly ItemKeranjang[],

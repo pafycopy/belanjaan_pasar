@@ -17,6 +17,7 @@ import { JAM_KIOS, menuItems } from "@/data/beranda";
 import { JUMLAH_NOTIFIKASI_BARU } from "@/data/notifikasi";
 import { TEKS } from "@/data/teks";
 import { useBadge, type Badge } from "@/context/badge";
+import TarikSegarkan from "@/components/ui/tariksegarkan";
 
 export default function Beranda() {
   const router = useRouter();
@@ -30,6 +31,7 @@ export default function Beranda() {
     status,
     pesanGalat,
     muatUlang,
+    segarkan,
   } = useKatalog();
   const banner = useBanner(pasar?.id);
 
@@ -78,6 +80,7 @@ export default function Beranda() {
       />
 
       <ScrollView
+        refreshControl={<TarikSegarkan muat={segarkan} />}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >

@@ -30,6 +30,7 @@ import { TEKS } from "@/data/teks";
 import { adaPromo, saringProduk } from "@/utils/produk";
 import { urutkanProdukTerlaris } from "@/utils/terlaris";
 import { colors, spacing } from "@/theme";
+import TarikSegarkan from "@/components/ui/tariksegarkan";
 
 const T = TEKS.katalog;
 
@@ -51,6 +52,7 @@ export default function ProdukScreen() {
     status,
     pesanGalat,
     muatUlang,
+    segarkan,
   } = useKatalog();
 
   const [kategori, setKategori] = useState(KATEGORI_PRODUK_SEMUA);
@@ -95,6 +97,7 @@ export default function ProdukScreen() {
       />
 
       <ScrollView
+        refreshControl={<TarikSegarkan muat={segarkan} />}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
       >
