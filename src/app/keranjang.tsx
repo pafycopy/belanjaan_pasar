@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect, useRouter } from "expo-router";
+import type { KeranjangPasarLain } from "@/services/keranjangapi";
 import HeaderHijau from "@/components/ui/headerhijau";
 import FooterBar from "@/components/ui/footerbar";
 import ItemKeranjangCard from "@/components/keranjang/itemkeranjang";
@@ -31,7 +32,15 @@ const T = TEKS.keranjang;
 export default function Keranjang() {
   const router = useRouter();
   const kapasitasKg = useKapasitasKg();
-  const { item, memuat, ubahJumlah, ubahCatatan, hapus } = useKeranjang();
+  const { item, pasarLain, memuat, muatUlang, ubahJumlah, ubahCatatan, hapus } =
+    useKeranjang();
+
+  // Muat ulang tiap layar dibuka, supaya harga dan stok terbaru
+  useFocusEffect(
+    useCallback(() => {
+      muatUlang().catch(() => {});
+    }, [muatUlang]),
+  );
   const [diedit, setDiedit] = useState<{
     uid: string;
     nama: string;
@@ -120,6 +129,10 @@ export default function Keranjang() {
       {kosong ? (
         <View style={styles.kosong}>
           <KeranjangKosong onBelanja={() => router.dismissTo("/produk")} />
+                      <InfoPasarLain
+            daftar={pasarLain}
+            onGantiAlamat={() => router.push("/alamat")}
+          />
         </View>
       ) : (
         <>
@@ -189,6 +202,11 @@ export default function Keranjang() {
               </View>
             </View>
 
+            <InfoPasarLain
+              daftar={pasarLain}
+              onGantiAlamat={() => router.push("/alamat")}
+            />
+
             <RekomendasiProduk
               produk={daftarProduk}
               onPress={(produk) =>
@@ -237,6 +255,27 @@ export default function Keranjang() {
   );
 }
 
+function InfoPasarLain({
+  daftar,
+  onGantiAlamat,
+}: {
+  daftar: KeranjangPasarLain[];
+  onGantiAlamat: () => void;
+}) {
+  if (daftar.length === 0) return null;
+
+  return (
+    <Pressable style={styles.info} onPress={onGantiAlamat}>
+      {daftar.map((p) => (
+        <Text key={p.pasarId} style={styles.infoTeks}>
+          Ada {p.jumlahProduk} produk tersimpan di keranjang {p.pasarNama}
+        </Text>
+      ))}
+      <Text style={styles.infoAksi}>Ganti alamat untuk melihatnya</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { paddingBottom: spacing.md },
@@ -268,4 +307,14 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   kosong: { flex: 1, justifyContent: "center" },
+  info: {
+    marginHorizontal: spacing.md,
+    marginTop: spacing.md,
+    padding: spacing.md,
+    borderRadius: 12,
+    backgroundColor: colors.barBg,
+    gap: 4,
+  },
+  infoTeks: { fontSize: 12, color: colors.text },
+  infoAksi: { fontSize: 12, fontWeight: "700", color: colors.muted },
 });

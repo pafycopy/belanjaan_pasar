@@ -9,19 +9,54 @@ import { colors, spacing } from "@/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { popup } from "@/components/ui/popup";
+import { useKeranjang } from "@/context/keranjang";
+import type { Alamat } from "@/types/alamat";
 import { useState } from "react";
 import {
-    ActivityIndicator,
-    ScrollView,
-    StyleSheet,
-    Text,
-    View
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from "react-native";
 
 export default function PilihLokasi() {
   const router = useRouter();
   const { fromCheckout } = useLocalSearchParams<{ fromCheckout?: string }>();
-  const { daftar, terpilihId, memuat, pilih } = useAlamat();
+  const { daftar, terpilih, terpilihId, memuat, pilih } = useAlamat();
+  const { jumlahBaris } = useKeranjang();
+
+  const konfirmasiGunakan = (a: Alamat) => {
+    const pasarBeda = a.pasarId !== terpilih?.pasarId;
+    const namaPasar = a.pasarNama ?? "pasar lain";
+
+    const penjelasan = pasarBeda
+      ? `Alamat ini dilayani ${namaPasar}, jadi produk, harga, dan stok yang tampil akan berubah.` +
+        (jumlahBaris > 0
+          ? `\n\n${jumlahBaris} produk di keranjang Anda sekarang tetap tersimpan, dan muncul lagi saat Anda kembali ke ${terpilih?.pasarNama ?? "pasar sebelumnya"}.`
+          : "")
+      : "Pesanan berikutnya akan diantar ke alamat ini. Ongkos kirim bisa berbeda mengikuti jaraknya.";
+
+    popup.alert(
+      pasarBeda ? "Ganti alamat dan pasar?" : "Ganti alamat pengantaran?",
+      penjelasan,
+      [
+        { text: TEKS.batal, style: "cancel" },
+        {
+          text: "Ya, ganti",
+          onPress: () => {
+            pilih(a.id);
+            if (fromCheckout !== "1") return;
+            // Pasar berganti: produk di checkout tidak berlaku lagi
+            if (pasarBeda) router.dismissTo("/keranjang");
+            else router.back();
+          },
+        },
+      ],
+      { jenis: "peringatan" },
+    );
+  };
+
   const [cari, setCari] = useState("");
   const [mencari, setMencari] = useState(false);
 
@@ -79,10 +114,7 @@ export default function PilihLokasi() {
               alamat={a}
               terpilih={a.id === terpilihId}
               onPress={() => keUbah(a)}
-              onGunakan={() => {
-                pilih(a.id);
-                if (fromCheckout === "1") router.back();
-              }}
+              onGunakan={() => konfirmasiGunakan(a)}
             />
           ))}
         </View>
