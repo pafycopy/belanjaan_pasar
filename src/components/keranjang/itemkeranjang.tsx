@@ -62,7 +62,7 @@ export default function ItemKeranjangCard({
           accessibilityLabel={TEKS.keranjang.pilihProduk(produk.nama)}
           hitSlop={12}
         >
-          <Radio dipilih={dipilih} />
+          <Radio dipilih={dipilih} ukuran={20} />
         </Pressable>
 
         <GambarProduk
@@ -152,7 +152,12 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   atas: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  radio: { width: 22, alignItems: "center", justifyContent: "center" },
+  radio: {
+    width: 28,
+    alignSelf: "stretch",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   gambar: {
     width: 68,
     height: 68,
