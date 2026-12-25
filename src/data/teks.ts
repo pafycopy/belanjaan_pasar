@@ -217,13 +217,16 @@ export const TEKS = {
       rekomendasi: "Rekomendasi Belanjaan Pasar Lainnya",
     },
     kapasitas: {
-      judul: "Kapasitas Berat Bersih",
-      tersedia: "kapasitas tersedia",
-      penuh: "kapasitas penuh",
-      terpakai: (berat: string) => `${berat} kg`,
-      maks: (kapasitas: number) => `/ ${kapasitas} kg`,
-      sisa: (sisa: string) => `Sisa ${sisa} kg`,
-      popupJudul: "Kapasitas penuh",
+      judul: "Berat Belanjaanmu",
+      keterangan: (maks: number) =>
+        `Dihitung dari produk yang dipilih saja. Maksimal ${maks} kg sekali pesan.`,
+      tersedia: "masih bisa ditambah",
+      penuh: "batas berat tercapai",
+      terpakai: (berat: string) => `Dipilih ${berat} kg`,
+      maks: (kapasitas: number) => `Batas ${kapasitas} kg`,
+      sisa: (sisa: string) => `Bisa tambah ${sisa} kg lagi`,
+      lebih: (lebih: string) => `Kurangi ${lebih} kg`,
+      popupJudul: "Melebihi batas berat",
       popupPesan: (maks: string) =>
         `Berat produk yang dipilih maksimal ${maks}. Kurangi pilihan atau jumlahnya.`,
     },
@@ -288,7 +291,8 @@ export const TEKS = {
     ringkasan: {
       judul: "Ringkasan Pesanan",
       invoice: (no: string) => `Invoice: #${no}`,
-            jumlah: (jumlah: number, harga: string) => `${String(jumlah).replace(".", ",")} x ${harga}`,
+      jumlah: (jumlah: number, harga: string) =>
+        `${String(jumlah).replace(".", ",")} x ${harga}`,
       ongkir: "Ongkos Kurir",
       antar: (jendela: string) => `Pengantaran (${jendela})`,
       ambil: "Ambil di Toko",
@@ -533,7 +537,8 @@ export const TEKS = {
       judul: "Jumlah Custom",
       label: (satuan: string) => `Jumlah (${satuan})`,
       terapkan: "Terapkan",
-      galat: (maks: number) => `Isi angka 0,1 sampai ${String(maks).replace(".", ",")}`,
+      galat: (maks: number) =>
+        `Isi angka 0,1 sampai ${String(maks).replace(".", ",")}`,
     },
     keranjang: {
       berhasil: {
