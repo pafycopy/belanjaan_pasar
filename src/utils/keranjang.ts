@@ -33,14 +33,24 @@ export function gabungkanItem(
 
 export type BarisKeranjang = { item: ItemKeranjang; produk: Produk };
 
-// Pasangkan item keranjang dengan data produknya (item yang produknya sudah tidak ada dilewati)
+// Pasangkan item keranjang dengan produknya. Stok dari server lebih baru daripada cache katalog.
 export function barisDenganProduk(
   daftar: readonly ItemKeranjang[],
   cari: (produkId: string) => Produk | undefined,
 ): BarisKeranjang[] {
   return daftar.flatMap((item) => {
-    const produk = cari(item.produkId);
-    return produk ? [{ item, produk }] : [];
+    const katalog = cari(item.produkId);
+    const server = item.server;
+    if (!server) return katalog ? [{ item, produk: katalog }] : [];
+
+    const dasar: Produk = katalog ?? {
+      id: item.produkId,
+      nama: server.nama,
+      harga: item.hargaSatuan,
+      satuan: server.satuan,
+      beratBersihGram: server.beratGram || undefined,
+    };
+    return [{ item, produk: { ...dasar, stok: server.stok } }];
   });
 }
 
