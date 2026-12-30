@@ -1,8 +1,9 @@
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, radius, spacing } from "@/theme";
 import { DefinisiField } from "@/data/formalamat";
 import { TEKS } from "@/data/teks";
+import InputBerhitung from "@/components/ui/inputberhitung";
 
 type Props = {
   field: DefinisiField; // judul, teks bantuan, dan placeholder dari definisi
@@ -12,7 +13,13 @@ type Props = {
   onBlur?: () => void;
 };
 
-export default function PatokanCard({ field, value, onChangeText, onFocus, onBlur }: Props) {
+export default function PatokanCard({
+  field,
+  value,
+  onChangeText,
+  onFocus,
+  onBlur,
+}: Props) {
   return (
     <View style={styles.card}>
       <View style={styles.header}>
@@ -22,14 +29,13 @@ export default function PatokanCard({ field, value, onChangeText, onFocus, onBlu
         <Text style={styles.judul}>{field.label}</Text>
         <Text style={styles.opsional}>{TEKS.opsional}</Text>
       </View>
-      <TextInput
+      <InputBerhitung
         style={styles.input}
         value={value}
         onChangeText={onChangeText}
         placeholder={field.placeholder}
         placeholderTextColor={colors.placeholder}
-        multiline
-        maxLength={field.maxLength}
+        maxLength={field.maxLength ?? 255}
         onFocus={onFocus}
         onBlur={onBlur}
       />
