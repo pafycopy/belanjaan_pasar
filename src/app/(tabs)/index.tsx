@@ -84,13 +84,6 @@ export default function Beranda() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.searchWrap}>
-          <SearchBar
-            placeholder={TEKS.beranda.cari}
-            onPress={() => router.push("/search")}
-          />
-        </View>
-
         {promoBanner.length > 0 ? (
           <PromoCarousel
             promos={promoBanner}
@@ -150,10 +143,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingBottom: 20,
-  },
-  searchWrap: {
-    paddingHorizontal: 14,
-    paddingTop: 10,
   },
   promo: {
     marginTop: 10,

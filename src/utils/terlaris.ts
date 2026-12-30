@@ -1,10 +1,10 @@
-import { RENTANG_PRODUK_TERLARIS_HARI } from "@/data/terlaris";
 import { Pesanan } from "@/types/pesanan";
 import { Produk } from "@/types/produk";
 import { formatJumlah } from "@/utils/angka";
 
 const MILIDETIK_PER_HARI = 24 * 60 * 60 * 1000;
 const SELISIH_WIB_MS = 7 * 60 * 60 * 1000;
+const MAKS_PRODUK_TERLARIS = 5;
 
 /**
  * Total unit terjual per produk dari pesanan yang dibayar pada rentang [dari, sampai].
@@ -37,29 +37,11 @@ function hitungTerjual(
   return jumlahTerjual;
 }
 
-/**
- * Mengurutkan seluruh katalog berdasarkan total unit yang dibeli
- * dari transaksi berstatus pembayaran berhasil dalam periode yang ditentukan.
- *
- * Produk yang belum pernah dibeli tetap disertakan dan mempertahankan
- * urutan katalog aslinya jika jumlah penjualannya sama.
- */
-export function urutkanProdukTerlaris(
-  produk: readonly Produk[],
-  pesanan: readonly Pesanan[],
-  sekarang: number = Date.now()
-): Produk[] {
-  const batasWaktu = sekarang - RENTANG_PRODUK_TERLARIS_HARI * MILIDETIK_PER_HARI;
-  const jumlahTerjual = hitungTerjual(pesanan, batasWaktu, sekarang);
-
+export function urutkanProdukTerlaris(produk: readonly Produk[]): Produk[] {
   return produk
-    .map((item, indeksAsli) => ({
-      item,
-      indeksAsli,
-      jumlahTerjual: jumlahTerjual.get(item.id) ?? 0,
-    }))
-    .sort((a, b) => b.jumlahTerjual - a.jumlahTerjual || a.indeksAsli - b.indeksAsli)
-    .map(({ item }) => item);
+    .filter((item) => (item.terjual ?? 0) > 0)
+    .sort((a, b) => (b.terjual ?? 0) - (a.terjual ?? 0))
+    .slice(0, MAKS_PRODUK_TERLARIS);
 }
 
 // Awal hari ini (pukul 00.00 WIB) dalam milidetik

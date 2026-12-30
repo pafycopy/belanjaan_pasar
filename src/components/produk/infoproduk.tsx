@@ -14,6 +14,7 @@ import {
   persenDiskonProduk,
 } from "@/utils/produk";
 import PerSatuan from "@/components/produk/persatuan";
+import { Image } from "expo-image";
 
 type Props = {
   produk: Produk;
@@ -78,11 +79,19 @@ export default function InfoProduk({
           ) : null}
         </View>
 
+        {terjual > 0 ? (
+          <View style={styles.tagTerjual}>
+            <Text style={styles.teksTerjual}>
+              Terjual {formatJumlahTerjual(terjual)}
+            </Text>
+          </View>
+        ) : null}
+
         <View style={styles.rating}>
-          <Ionicons
-            name="star"
-            size={adaRating ? 30 : 18}
-            color={colors.gold}
+          <Image
+            source={require("../../../assets/icon/rating.svg")}
+            style={adaRating ? styles.ikonRating : styles.ikonRatingKecil}
+            contentFit="contain"
           />
           {adaRating ? (
             <Text style={styles.angkaRating}>{rating.toFixed(1)}</Text>
@@ -163,15 +172,6 @@ export default function InfoProduk({
               </Text>
             </View>
           ) : null}
-        </View>
-      ) : null}
-
-      {terjual > 0 ? (
-        <View style={styles.barisTerjual}>
-          <Ionicons name="flame" size={15} color={colors.orange} />
-          <Text style={styles.teksTerjual}>
-            {formatJumlahTerjual(terjual)} terjual
-          </Text>
         </View>
       ) : null}
 
@@ -306,7 +306,6 @@ const styles = StyleSheet.create({
   },
   teksWaktu: { fontSize: 13, fontWeight: "700", color: colors.textStrong },
   barisTerjual: { flexDirection: "row", alignItems: "center", gap: 5 },
-  teksTerjual: { fontSize: 12, fontWeight: "600", color: colors.orange },
 
   // 5. berat + pasar
   barisBerat: {
@@ -332,4 +331,13 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   catatanBerat: { fontSize: 12, lineHeight: 18, color: colors.muted },
+  tagTerjual: {
+    backgroundColor: colors.mintFade,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  teksTerjual: { fontSize: 12, fontWeight: "500", color: colors.textSoft },
+  ikonRating: { width: 30, height: 30 },
+  ikonRatingKecil: { width: 18, height: 18 },
 });
