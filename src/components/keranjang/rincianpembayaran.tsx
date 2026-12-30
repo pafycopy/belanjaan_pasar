@@ -7,6 +7,7 @@ type Props = {
   subtotal: number;
   ongkir: number | null; // null = tanpa baris ongkir (ambil di toko)
   labelOngkir?: string; // mis. "Radius 1–3 km"
+  biayaBerat?: number;
   total: number;
   hargaAsli?: number;
   voucher?: { nama: string; potongan: number }[];
@@ -27,6 +28,7 @@ export default function RincianPembayaran({
   subtotal,
   ongkir,
   labelOngkir,
+  biayaBerat = 0,
   total,
   hargaAsli,
   voucher,
@@ -40,9 +42,15 @@ export default function RincianPembayaran({
         {ongkir !== null ? (
           <Baris
             label={T.ongkir(labelOngkir ?? "")}
-            nilai={formatHarga(ongkir)}
+            nilai={formatHarga(ongkir - biayaBerat)}
           />
         ) : null}
+        {ongkir !== null && biayaBerat > 0 ? (
+          <>
+            <Baris label="Tambahan ongkir berat diatas 20kg" nilai={formatHarga(biayaBerat)} />
+          </>
+        ) : null}
+
         {voucher?.map((v) => (
           <Baris
             key={v.nama}
@@ -93,4 +101,5 @@ const styles = StyleSheet.create({
     textDecorationLine: "line-through",
   },
   totalLabel: { flex: 1, fontSize: 16, fontWeight: "700", color: colors.text },
+  catatan: { fontSize: 11, color: colors.muted },
 });
