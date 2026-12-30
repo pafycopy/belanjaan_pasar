@@ -5,6 +5,8 @@ import { KAPASITAS_KERANJANG_KG } from "@/data/keranjang";
 import { TEKS } from "@/data/teks";
 import { colors, radius, spacing } from "@/theme";
 import { formatKg } from "@/utils/keranjang";
+import { useAturanBerat } from "@/services/kapasitasservice";
+import { formatHarga } from "@/utils/produk";
 
 type Props = {
   beratGram: number;
@@ -18,6 +20,7 @@ export default function KapasitasBerat({
   melayang,
 }: Props) {
   const T = TEKS.keranjang.kapasitas;
+  const aturan = useAturanBerat();
   const beratKg = beratGram / 1000;
   const persen = Math.min(beratKg / kapasitasKg, 1);
   const sisaKg = Math.max(kapasitasKg - beratKg, 0);
@@ -48,17 +51,24 @@ export default function KapasitasBerat({
     }).start();
   }, [persen, isi]);
 
-
   useEffect(() => {
     if (!berdenyut) {
-      denyut.setValue(0); 
+      denyut.setValue(0);
       return;
     }
     const durasi = penuh ? 450 : 1100;
     const putar = Animated.loop(
       Animated.sequence([
-        Animated.timing(denyut, { toValue: 1, duration: durasi, useNativeDriver: true }),
-        Animated.timing(denyut, { toValue: 0, duration: durasi, useNativeDriver: true }),
+        Animated.timing(denyut, {
+          toValue: 1,
+          duration: durasi,
+          useNativeDriver: true,
+        }),
+        Animated.timing(denyut, {
+          toValue: 0,
+          duration: durasi,
+          useNativeDriver: true,
+        }),
       ]),
     );
     putar.start();
@@ -138,6 +148,13 @@ export default function KapasitasBerat({
             : T.sisa(formatKg(sisaKg))}
         </Text>
       </View>
+      {aturan ? (
+        <Text style={styles.keterangan}>
+          Di atas {aturan.normalKg} kg, ongkir antar bertambah{" "}
+          {formatHarga(aturan.biayaBlok)} per {aturan.blokKg} kg (kelebihan
+          sebagian tetap dihitung penuh).
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -184,6 +201,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     color: colors.muted,
-    marginTop: 2,
+    marginTop: 5,
   },
 });

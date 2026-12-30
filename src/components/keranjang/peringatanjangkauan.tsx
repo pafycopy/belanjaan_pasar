@@ -1,20 +1,19 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radius, spacing } from "@/theme";
-import { BATAS_JARAK_KM, PASAR } from "@/data/pasar";
+import { BATAS_JARAK_KM } from "@/data/pasar";
 import { formatKm } from "@/utils/jarak";
 
-type Props = { jarakKm: number; onUbah: () => void };
+type Props = { jarakKm: number; pasarNama?: string; onUbah: () => void };
 
-// Pemberitahuan: alamat pengantaran di luar jangkauan, jadi checkout dikunci
-export default function PeringatanJangkauan({ jarakKm, onUbah }: Props) {
+export default function PeringatanJangkauan({ jarakKm, pasarNama, onUbah }: Props) {
   return (
     <View style={styles.kotak}>
       <Ionicons name="alert-circle" size={20} color={colors.danger} />
       <View style={styles.isi}>
         <Text style={styles.judul}>Lokasi Anda berada di luar jangkauan kami</Text>
         <Text style={styles.pesan}>
-          Alamat pengantaran berjarak {formatKm(jarakKm)} km dari {PASAR.nama} (maks.{" "}
+          Alamat pengantaran berjarak {formatKm(jarakKm)} km dari {pasarNama ?? "pasar"} (maks.{" "}
           {formatKm(BATAS_JARAK_KM)} km), sehingga belum bisa checkout. Ganti ke alamat yang lebih dekat.
         </Text>
         <Pressable onPress={onUbah} hitSlop={6}>

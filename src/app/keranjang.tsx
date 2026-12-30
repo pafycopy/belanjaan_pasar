@@ -19,8 +19,8 @@ import {
   hitungBeratGram,
   hitungSubtotal,
   stokHabis,
-  cariTarifOngkir,
 } from "@/utils/keranjang";
+import { useOngkir } from "@/services/ongkirservice";
 import EditCatatan from "@/components/keranjang/editcatatan";
 import { cariProduk, formatHarga } from "@/utils/produk";
 import { colors, spacing } from "@/theme";
@@ -79,14 +79,12 @@ export default function Keranjang() {
 
   const total = hitungSubtotal(barisDipilih);
   const { terpilih } = useAlamat();
-  const ongkir = terpilih ? cariTarifOngkir(terpilih.jarakKm).tarif : 0;
+  const ongkir = useOngkir(terpilih, barisDipilih).tarif?.tarif ?? 0;
   const { voucher } = useVoucherOtomatis(barisDipilih, ongkir);
   const diskon = voucher.belanja?.potongan ?? 0;
   const catatanVoucher = [
     voucher.belanja ? `Hemat -${formatHarga(diskon)}` : null,
-    voucher.ongkir
-      ? `Ongkir -${formatHarga(voucher.ongkir.potongan)}`
-      : null,
+    voucher.ongkir ? `Ongkir -${formatHarga(voucher.ongkir.potongan)}` : null,
   ].filter((teks): teks is string => teks !== null);
 
   // true = masih muat. Kalau tidak, tampilkan peringatan.
@@ -235,7 +233,7 @@ export default function Keranjang() {
             />
           </ScrollView>
 
-          <FooterBar bordered={false} background={colors.barBg}>
+          <FooterBar bordered={false} background={colors.white}>
             <RingkasanPembayaran
               total={adaDipilih ? total - diskon : undefined}
               hargaAsli={diskon > 0 ? total : undefined}

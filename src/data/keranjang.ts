@@ -55,9 +55,11 @@ export type TarifOngkir = {
   sampaiKm: number; // berlaku untuk jarak sampai sekian km
   label: string;
   tarif: number;    // Rupiah
+  biayaBerat?: number; 
 };
 
-// Urutkan dari yang terdekat. Tambah tingkatan baru di sini bila radius lain sudah ditentukan.
-export const TARIF_ONGKIR: readonly TarifOngkir[] = [
-  { sampaiKm: 3, label: "Radius 1\u20133 km", tarif: 10000 },
-];
+export const TARIF_ONGKIR: readonly TarifOngkir[] = [3, 4, 5, 6, 7].map((km) => ({
+  sampaiKm: km,
+  label: `Radius ${km === 3 ? 1 : km - 1}\u2013${km} km`,
+  tarif: 10000 + (km - 3) * 2500,
+}));

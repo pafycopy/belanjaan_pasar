@@ -23,14 +23,14 @@ import { pembayaranRepository } from "@/services/pembayaranrepository";
 import { transaksiRepository } from "@/services/transaksirepository";
 import { colors, spacing } from "@/theme";
 import { formatAlamatLengkap } from "@/utils/alamat";
-import { dalamJangkauan, jarakKePasar } from "@/utils/jarak";
+import { dalamJangkauan } from "@/utils/jarak";
 import {
   barisDenganProduk,
-  cariTarifOngkir,
   hitungBeratGram,
   hitungSubtotal,
   hitungTagihan,
 } from "@/utils/keranjang";
+import { useOngkir } from "@/services/ongkirservice";
 import { ApiError } from "@/services/api";
 import { cekBeratDiServer, useKapasitasKg } from "@/services/kapasitasservice";
 import { buatTagihanTransfer } from "@/utils/pembayaran";
@@ -63,7 +63,7 @@ export default function Checkout() {
   const [membuatTagihan, setMembuatTagihan] = useState(false);
 
   const antar = pengiriman === "antar";
-  const jarakAlamat = terpilih ? jarakKePasar(terpilih) : null;
+  const jarakAlamat = terpilih?.jarakKm ?? null;
   const diLuarJangkauan = jarakAlamat !== null && !dalamJangkauan(jarakAlamat);
 
   // Hanya produk yang dipilih di keranjang (daftar uid dikirim lewat parameter halaman)
@@ -77,7 +77,9 @@ export default function Checkout() {
   );
 
   const beratGram = hitungBeratGram(baris);
-  const tarif = antar && terpilih ? cariTarifOngkir(terpilih.jarakKm) : null;
+  const ongkirServer = useOngkir(terpilih, baris);
+  const tarif = antar ? ongkirServer.tarif : null;
+  const ongkirBelumSiap = antar && !!terpilih && !tarif;
   const dasar = hitungTagihan(hitungSubtotal(baris), tarif);
   const { voucher, memuat: memuatVoucher } = useVoucherOtomatis(
     baris,
@@ -91,7 +93,13 @@ export default function Checkout() {
   const hargaAsli = potongan > 0 ? dasar.total : undefined;
 
   const bayar = async () => {
-    if (membuatTagihan || memuatVoucher || baris.length === 0) return;
+    if (
+      membuatTagihan ||
+      memuatVoucher ||
+      ongkirBelumSiap ||
+      baris.length === 0
+    )
+      return;
     if (diLuarJangkauan) {
       popup.alert(
         "Lokasi Anda berada di luar jangkauan kami",
@@ -188,6 +196,7 @@ export default function Checkout() {
               >
                 <PeringatanJangkauan
                   jarakKm={jarakAlamat}
+                  pasarNama={terpilih?.pasarNama}
                   onUbah={() => router.push("/pilih-alamat")}
                 />
               </View>
@@ -214,7 +223,15 @@ export default function Checkout() {
             </View>
 
             <View style={styles.section}>
-              <KartuKurir antar={antar} tarif={tarif} />
+              <KartuKurir
+                antar={antar}
+                tarif={tarif}
+                potongan={voucher.ongkir?.potongan}
+                pesan={
+                  ongkirServer.galat ??
+                  (ongkirServer.memuat ? "Menghitung ongkir..." : undefined)
+                }
+              />
             </View>
 
             <View style={styles.section}>
@@ -242,18 +259,24 @@ export default function Checkout() {
                 hargaAsli={hargaAsli}
                 voucher={dipakai}
                 labelOngkir={tarif?.label}
+                biayaBerat={tarif?.biayaBerat}
                 total={tagihan.total}
               />
             </View>
           </ScrollView>
 
-          <FooterBar bordered={false} background={colors.barBg}>
+          <FooterBar bordered={false} background={colors.white}>
             <RingkasanPembayaran
               total={tagihan.total}
               label={T.ringkasan.bayar}
               onPress={() => void bayar()}
               hargaAsli={hargaAsli}
-              disabled={membuatTagihan || memuatVoucher || diLuarJangkauan}
+              disabled={
+                membuatTagihan ||
+                memuatVoucher ||
+                ongkirBelumSiap ||
+                diLuarJangkauan
+              }
             />
           </FooterBar>
         </>
