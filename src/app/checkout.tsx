@@ -39,6 +39,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { popup } from "@/components/ui/popup";
+import { useVoucherOtomatis } from "@/services/voucherotomatis";
 
 const T = TEKS.keranjang;
 
@@ -74,9 +75,20 @@ export default function Checkout() {
 
   const beratGram = hitungBeratGram(baris);
   const tarif = antar && terpilih ? cariTarifOngkir(terpilih.jarakKm) : null;
-  const tagihan = hitungTagihan(hitungSubtotal(baris), tarif);
+  const dasar = hitungTagihan(hitungSubtotal(baris), tarif);
+  const { voucher, memuat: memuatVoucher } = useVoucherOtomatis(
+    baris,
+    dasar.ongkir,
+  );
+  const dipakai = [voucher.belanja, voucher.ongkir].filter(
+    (v) => v !== undefined,
+  );
+  const potongan = dipakai.reduce((jumlah, v) => jumlah + v.potongan, 0);
+  const tagihan = { ...dasar, total: dasar.total - potongan };
+  const hargaAsli = potongan > 0 ? dasar.total : undefined;
 
   const bayar = async () => {
+    if (membuatTagihan || memuatVoucher || baris.length === 0) return;
     if (membuatTagihan || baris.length === 0) return;
     if (diLuarJangkauan) {
       popup.alert(
@@ -136,6 +148,7 @@ export default function Checkout() {
         baris,
         tagihan,
         tarif,
+        voucher: dipakai,
         pengiriman,
         metode,
         alamat: terpilih ? formatAlamatLengkap(terpilih) : undefined,
@@ -210,6 +223,8 @@ export default function Checkout() {
               <RincianPembayaran
                 subtotal={tagihan.subtotal}
                 ongkir={tarif ? tagihan.ongkir : null}
+                hargaAsli={hargaAsli}
+                voucher={dipakai}
                 labelOngkir={tarif?.label}
                 total={tagihan.total}
               />
@@ -221,7 +236,8 @@ export default function Checkout() {
               total={tagihan.total}
               label={T.ringkasan.bayar}
               onPress={() => void bayar()}
-              disabled={membuatTagihan || diLuarJangkauan}
+              hargaAsli={hargaAsli}
+              disabled={membuatTagihan || memuatVoucher || diLuarJangkauan}
             />
           </FooterBar>
         </>

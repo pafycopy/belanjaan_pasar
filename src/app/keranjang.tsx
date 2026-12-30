@@ -19,15 +19,18 @@ import {
   hitungBeratGram,
   hitungSubtotal,
   stokHabis,
+  cariTarifOngkir,
 } from "@/utils/keranjang";
 import EditCatatan from "@/components/keranjang/editcatatan";
-import { cariProduk } from "@/utils/produk";
+import { cariProduk, formatHarga } from "@/utils/produk";
 import { colors, spacing } from "@/theme";
 import JumlahCustomSheet from "@/components/produk/jumlahcustomsheet";
 import { SATUAN_BAWAAN } from "@/data/produk";
 import { bulatJumlah } from "@/utils/angka";
 import KeranjangKosong from "@/components/keranjang/keranjangkosong";
 import TarikSegarkan from "@/components/ui/tariksegarkan";
+import { useVoucherOtomatis } from "@/services/voucherotomatis";
+import { useAlamat } from "@/context/alamat";
 
 const T = TEKS.keranjang;
 
@@ -75,6 +78,16 @@ export default function Keranjang() {
   const beratGram = hitungBeratGram(barisDipilih);
 
   const total = hitungSubtotal(barisDipilih);
+  const { terpilih } = useAlamat();
+  const ongkir = terpilih ? cariTarifOngkir(terpilih.jarakKm).tarif : 0;
+  const { voucher } = useVoucherOtomatis(barisDipilih, ongkir);
+  const diskon = voucher.belanja?.potongan ?? 0;
+  const catatanVoucher = [
+    voucher.belanja ? `${voucher.belanja.nama} -${formatHarga(diskon)}` : null,
+    voucher.ongkir
+      ? `Ongkir -${formatHarga(voucher.ongkir.potongan)} saat checkout`
+      : null,
+  ].filter((teks): teks is string => teks !== null);
 
   // true = masih muat. Kalau tidak, tampilkan peringatan.
   const cukupKapasitas = (totalGram: number) => {
@@ -224,7 +237,9 @@ export default function Keranjang() {
 
           <FooterBar bordered={false} background={colors.barBg}>
             <RingkasanPembayaran
-              total={adaDipilih ? total : undefined}
+              total={adaDipilih ? total - diskon : undefined}
+              hargaAsli={diskon > 0 ? total : undefined}
+              catatan={catatanVoucher}
               label={T.ringkasan.checkout(barisDipilih.length)}
               onPress={checkout}
               disabled={!adaDipilih}

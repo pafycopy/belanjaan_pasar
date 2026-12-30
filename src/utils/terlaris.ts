@@ -1,6 +1,7 @@
 import { RENTANG_PRODUK_TERLARIS_HARI } from "@/data/terlaris";
 import { Pesanan } from "@/types/pesanan";
 import { Produk } from "@/types/produk";
+import { formatJumlah } from "@/utils/angka";
 
 const MILIDETIK_PER_HARI = 24 * 60 * 60 * 1000;
 const SELISIH_WIB_MS = 7 * 60 * 60 * 1000;
@@ -76,5 +77,5 @@ export function hitungTerjualHariIni(
 
 // 3 -> "3", 357 -> "350+" (di bawah 10 tampil apa adanya, selebihnya dibulatkan ke bawah per 10)
 export function formatJumlahTerjual(jumlah: number): string {
-  return jumlah < 10 ? String(jumlah) : `${Math.floor(jumlah / 10) * 10}+`;
+  return jumlah < 10 ? formatJumlah(jumlah) : `${Math.floor(jumlah / 10) * 10}+`;
 }

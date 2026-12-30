@@ -4,7 +4,7 @@ import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
 import { SATUAN_BAWAAN } from "@/data/produk";
 import { TEKS } from "@/data/teks";
 import { formatSisaWaktu, useHitungMundur } from "@/hooks/usehitungmundur";
-import { useTerjualHariIni } from "@/hooks/useterjual";
+import { formatJumlahTerjual } from "@/utils/terlaris";
 import { colors, radius, spacing } from "@/theme";
 import { Produk } from "@/types/produk";
 import {
@@ -40,7 +40,7 @@ export default function InfoProduk({
   onToggleFavorit,
 }: Props) {
   const skalaHati = useRef(new Animated.Value(1)).current;
-  const terjual = useTerjualHariIni(produk.id);
+  const terjual = produk.terjual ?? 0;
   const promo = adaPromo(produk);
   const persen = persenDiskonProduk(produk);
   const sisa = useHitungMundur(promo ? produk.promoBerakhirPada : undefined);
@@ -169,7 +169,9 @@ export default function InfoProduk({
       {terjual > 0 ? (
         <View style={styles.barisTerjual}>
           <Ionicons name="flame" size={15} color={colors.orange} />
-          <Text style={styles.teksTerjual}>{terjual} terjual hari ini</Text>
+          <Text style={styles.teksTerjual}>
+            {formatJumlahTerjual(terjual)} terjual
+          </Text>
         </View>
       ) : null}
 

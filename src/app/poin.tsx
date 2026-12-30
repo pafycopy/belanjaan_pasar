@@ -29,9 +29,6 @@ export default function PoinScreen() {
   const menitBerikutnya =
     status.fase === "sudah" ? Math.max(0, 24 * 60 - menitWIB(sekarang)) : null;
 
-  const segera = () =>
-    popup.alert(TEKS.poin.segera.judul, TEKS.poin.segera.pesan);
-
   const onKlaim = async () => {
     if (mengklaim) return;
     setMengklaim(true);
@@ -63,7 +60,7 @@ export default function PoinScreen() {
           <KartuPoin
             total={total}
             onPressTukar={() => router.navigate("/voucher")}
-            onPressRiwayat={segera}
+            onPressRiwayat={() => router.push("/riwayat-poin")}
           />
           <KlaimHarian
             status={status}

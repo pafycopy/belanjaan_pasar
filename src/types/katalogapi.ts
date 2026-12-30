@@ -33,6 +33,7 @@ export type ProdukApi = {
   // Hanya ada di GET / customer/catalog/products/{id}
   description?: string | null;
   discount_ends_at?: string | null;
+  sold_count?: number;
 };
 
 export type PasarTerdekatApi = PasarApi & { distance_km: number };

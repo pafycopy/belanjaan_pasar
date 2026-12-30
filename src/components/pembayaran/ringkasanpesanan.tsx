@@ -9,7 +9,16 @@ import { cariProduk, formatHarga } from "@/utils/produk";
 import { formatJumlah } from "@/utils/angka";
 
 type Props = {
-  tagihan: Pick<TagihanTransfer, "invoice" | "baris" | "ongkir" | "labelOngkir" | "pengiriman" | "alamat">;
+  tagihan: Pick<
+    TagihanTransfer,
+    | "invoice"
+    | "baris"
+    | "ongkir"
+    | "labelOngkir"
+    | "pengiriman"
+    | "alamat"
+    | "voucher"
+  >;
   tampilkanBuktiPengantaran?: boolean;
 };
 
@@ -19,23 +28,38 @@ export function BarisProduk({ baris }: { baris: BarisTagihan }) {
   const produk = cariProduk(baris.produkId);
   return (
     <View style={styles.baris}>
-      <GambarProduk gambar={produk?.gambar} style={styles.gambar} fit="contain" />
+      <GambarProduk
+        gambar={produk?.gambar}
+        style={styles.gambar}
+        fit="contain"
+      />
       <View style={styles.info}>
         <Text style={styles.nama} numberOfLines={2}>
           {baris.nama}
         </Text>
-        <Text style={styles.keterangan}>{baris.catatan?.trim() ? `Catatan: ${baris.catatan.trim()}` : TEKS.keranjang.produkSegar}</Text>
-        {baris.jumlah !== 1? (
-          <Text style={styles.jumlah}>{T.jumlah(baris.jumlah, formatHarga(baris.hargaSatuan))}</Text>
+        <Text style={styles.keterangan}>
+          {baris.catatan?.trim()
+            ? `Catatan: ${baris.catatan.trim()}`
+            : TEKS.keranjang.produkSegar}
+        </Text>
+        {baris.jumlah !== 1 ? (
+          <Text style={styles.jumlah}>
+            {T.jumlah(baris.jumlah, formatHarga(baris.hargaSatuan))}
+          </Text>
         ) : null}
       </View>
-      <Text style={styles.harga}>{formatHarga(baris.hargaSatuan * baris.jumlah)}</Text>
+      <Text style={styles.harga}>
+        {formatHarga(baris.hargaSatuan * baris.jumlah)}
+      </Text>
     </View>
   );
 }
 
 // Kartu "Ringkasan Pesanan": daftar produk, ongkos kurir, dan info pengantaran / ambil di toko
-export default function RingkasanPesanan({ tagihan, tampilkanBuktiPengantaran = false }: Props) {
+export default function RingkasanPesanan({
+  tagihan,
+  tampilkanBuktiPengantaran = false,
+}: Props) {
   const antar = tagihan.pengiriman === "antar";
 
   return (
@@ -57,11 +81,22 @@ export default function RingkasanPesanan({ tagihan, tampilkanBuktiPengantaran = 
             </View>
             <View style={styles.info}>
               <Text style={styles.nama}>{T.ongkir}</Text>
-              {tagihan.labelOngkir ? <Text style={styles.keterangan}>{tagihan.labelOngkir}</Text> : null}
+              {tagihan.labelOngkir ? (
+                <Text style={styles.keterangan}>{tagihan.labelOngkir}</Text>
+              ) : null}
             </View>
             <Text style={styles.harga}>{formatHarga(tagihan.ongkir)}</Text>
           </View>
         ) : null}
+
+        {tagihan.voucher?.map((v) => (
+          <View key={v.nama} style={styles.baris}>
+            <View style={styles.info}>
+              <Text style={styles.nama}>{v.nama}</Text>
+            </View>
+            <Text style={styles.harga}>-{formatHarga(v.potongan)}</Text>
+          </View>
+        ))}
 
         <View style={styles.antar}>
           <Ionicons
@@ -71,8 +106,12 @@ export default function RingkasanPesanan({ tagihan, tampilkanBuktiPengantaran = 
             style={styles.antarIkon}
           />
           <View style={styles.info}>
-            <Text style={styles.antarJudul}>{antar ? T.antar(JENDELA_ANTAR) : T.ambil}</Text>
-            <Text style={styles.antarAlamat}>{antar ? (tagihan.alamat ?? "") : T.ambilPesan}</Text>
+            <Text style={styles.antarJudul}>
+              {antar ? T.antar(JENDELA_ANTAR) : T.ambil}
+            </Text>
+            <Text style={styles.antarAlamat}>
+              {antar ? (tagihan.alamat ?? "") : T.ambilPesan}
+            </Text>
           </View>
         </View>
 
@@ -85,10 +124,16 @@ export default function RingkasanPesanan({ tagihan, tampilkanBuktiPengantaran = 
             <View style={styles.buktiInfo}>
               <Text style={styles.buktiJudul}>Pengantaran selesai</Text>
               <Text style={styles.buktiPenerima}>Diterima Oleh Ardy</Text>
-              <Text style={styles.buktiCatatan}>Foto bukti belum tersedia.</Text>
+              <Text style={styles.buktiCatatan}>
+                Foto bukti belum tersedia.
+              </Text>
             </View>
             <View style={styles.buktiStatus}>
-              <Ionicons name="checkmark-circle" size={20} color={colors.primaryDeep} />
+              <Ionicons
+                name="checkmark-circle"
+                size={20}
+                color={colors.primaryDeep}
+              />
               <Text style={styles.buktiStatusTeks}>Terkirim</Text>
             </View>
           </View>
@@ -99,8 +144,18 @@ export default function RingkasanPesanan({ tagihan, tampilkanBuktiPengantaran = 
 }
 
 const styles = StyleSheet.create({
-  kartu: { backgroundColor: colors.white, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
-  judulBaris: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
+  kartu: {
+    backgroundColor: colors.white,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  judulBaris: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.md,
+  },
   judul: { fontSize: 15, fontWeight: "800", color: colors.text },
   invoice: { fontSize: 12, color: colors.muted },
   daftar: { gap: spacing.sm },
@@ -112,8 +167,17 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: spacing.sm,
   },
-  gambar: { width: 64, height: 64, borderRadius: radius.sm, backgroundColor: colors.white },
-  ikonKurir: { alignItems: "center", justifyContent: "center", backgroundColor: colors.primarySoft },
+  gambar: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.sm,
+    backgroundColor: colors.white,
+  },
+  ikonKurir: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.primarySoft,
+  },
   info: { flex: 1, gap: 2 },
   nama: { fontSize: 13, lineHeight: 18, fontWeight: "700", color: colors.text },
   keterangan: { fontSize: 12, fontWeight: "700", color: colors.dark },
@@ -153,5 +217,9 @@ const styles = StyleSheet.create({
   buktiPenerima: { fontSize: 12, fontWeight: "700", color: colors.dark },
   buktiCatatan: { fontSize: 11, color: colors.textSoft },
   buktiStatus: { alignItems: "center", gap: 2 },
-  buktiStatusTeks: { fontSize: 10, fontWeight: "800", color: colors.primaryDeep },
+  buktiStatusTeks: {
+    fontSize: 10,
+    fontWeight: "800",
+    color: colors.primaryDeep,
+  },
 });

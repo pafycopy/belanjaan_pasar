@@ -27,8 +27,8 @@ export const katalogStore = {
       const lama = peta.get(baru.id);
       peta.set(baru.id, {
         ...baru,
-        // Daftar produk tidak membawa deskripsi / batas promo (hanya endpoint detail): jangan hilangkan.
         deskripsi: baru.deskripsi ?? lama?.deskripsi,
+        terjual: baru.terjual ?? lama?.terjual,
         promoBerakhirPada:
           baru.hargaCoret !== undefined ? (baru.promoBerakhirPada ?? lama?.promoBerakhirPada) : undefined,
       });
