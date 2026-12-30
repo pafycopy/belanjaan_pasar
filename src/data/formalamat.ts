@@ -57,12 +57,11 @@ export const FIELD_ALAMAT = {
     aturan: { wajib: true, min: 3, pesan: "Kelurahan wajib diisi" },
   },
   patokan: {
-    label: "Patokan Rumah / Tempat Cantolan",
-    bantuan:
-      "Penting saat gerbang komplek masih sepi atau pintu belum dibuka pukul 06.00 pagi.",
+    label: "Patokan Rumah ",
     placeholder:
-      "Contoh: Pagar besi warna hitam tinggi, depan bundaran Blok H. Gantung kantong ayam di cantolan dinding dekat meteran air.",
+      "Contoh: Pagar besi warna hitam tinggi, depan bundaran Blok H.",
     multiline: true,
+    maxLength: 255, // sama dengan batas backend
   },
   // Muncul hanya saat kategori "Lainnya"; aturannya kondisional (lihat ATURAN_KATEGORI_KUSTOM)
   kategoriKustom: {

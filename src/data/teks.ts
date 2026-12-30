@@ -249,7 +249,6 @@ export const TEKS = {
       ubah: "Ubah Alamat",
       judulKartu: (sebutan: string) => `Alamat ${sebutan}`,
       utama: "Utama",
-      patokan: (teks: string) => `Patokan: ${teks}`,
       kosongJudul: "Belum ada alamat",
       kosongPesan: "Pilih atau tambah alamat pengantaran",
     },

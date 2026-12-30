@@ -189,6 +189,7 @@ export default function Checkout() {
           <ScrollView
             contentContainerStyle={styles.content}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
           >
             {diLuarJangkauan && jarakAlamat !== null ? (
               <View

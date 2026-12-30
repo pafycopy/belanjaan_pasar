@@ -8,9 +8,11 @@ type Props = {
   field: DefinisiField; // judul, teks bantuan, dan placeholder dari definisi
   value: string;
   onChangeText: (v: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 };
 
-export default function PatokanCard({ field, value, onChangeText }: Props) {
+export default function PatokanCard({ field, value, onChangeText, onFocus, onBlur }: Props) {
   return (
     <View style={styles.card}>
       <View style={styles.header}>
@@ -20,7 +22,6 @@ export default function PatokanCard({ field, value, onChangeText }: Props) {
         <Text style={styles.judul}>{field.label}</Text>
         <Text style={styles.opsional}>{TEKS.opsional}</Text>
       </View>
-      {field.bantuan ? <Text style={styles.bantuan}>{field.bantuan}</Text> : null}
       <TextInput
         style={styles.input}
         value={value}
@@ -28,6 +29,9 @@ export default function PatokanCard({ field, value, onChangeText }: Props) {
         placeholder={field.placeholder}
         placeholderTextColor={colors.placeholder}
         multiline
+        maxLength={field.maxLength}
+        onFocus={onFocus}
+        onBlur={onBlur}
       />
     </View>
   );

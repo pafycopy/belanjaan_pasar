@@ -45,9 +45,6 @@ export default function AlamatPengantaran({
             </View>
             <Text style={styles.penerima}>{alamat.namaPenerima}</Text>
             <Text style={styles.alamat}>{formatAlamatLengkap(alamat)}</Text>
-            {alamat.patokan ? (
-              <Text style={styles.detail}>{T.patokan(alamat.patokan)}</Text>
-            ) : null}
             {alamat.noHp ? (
               <Text style={styles.detail}>({samarkanNoHp(alamat.noHp)})</Text>
             ) : null}

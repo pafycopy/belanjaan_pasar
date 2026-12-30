@@ -38,12 +38,13 @@ import { keBeranda } from "@/utils/navigasi";
 import { cekField } from "@/utils/validasi";
 import { popup } from "@/components/ui/popup";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { ComponentRef, useEffect, useRef, useState } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
+  View,
 } from "react-native";
 
 type Params = {
@@ -144,6 +145,30 @@ function Form({
       { jenis: "peringatan" },
     );
   };
+
+  // Keyboard: form menyusut setinggi keyboard, dan patokan (paling bawah) digulir sampai terlihat
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const layarRef = useRef<ComponentRef<typeof View>>(null);
+  const patokanAktif = useRef(false);
+  const [jarakAtas, setJarakAtas] = useState(0); // tinggi header di atas layar ini
+  const [keyboardTampil, setKeyboardTampil] = useState(false);
+
+  const gulirKePatokan = () => {
+    if (patokanAktif.current) scrollRef.current?.scrollToEnd({ animated: true });
+  };
+
+  useEffect(() => {
+    const tampil = Keyboard.addListener("keyboardDidShow", () =>
+      setKeyboardTampil(true),
+    );
+    const tutup = Keyboard.addListener("keyboardDidHide", () =>
+      setKeyboardTampil(false),
+    );
+    return () => {
+      tampil.remove();
+      tutup.remove();
+    };
+  }, []);
 
   const pakaiKustom = kategoriId === KATEGORI_LAINNYA.id;
 
@@ -256,13 +281,25 @@ function Form({
   };
 
   return (
+    <View
+      ref={layarRef}
+      style={styles.screen}
+      onLayout={() =>
+        layarRef.current?.measureInWindow((_x, y) => setJarakAtas(y))
+      }
+    >
     <KeyboardAvoidingView
       style={styles.screen}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      behavior="padding"
+      keyboardVerticalOffset={jarakAtas}
     >
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        // Dipanggil saat area menyusut karena keyboard, dan saat kotak patokan bertambah tinggi
+        onLayout={gulirKePatokan}
+        onContentSizeChange={gulirKePatokan}
       >
         <FormField label={TEKS.detail.labelTitik}>
           <PetaMini
@@ -365,24 +402,34 @@ function Form({
           field={FIELD_ALAMAT.patokan}
           value={nilai.patokan}
           onChangeText={(v) => form.ubah("patokan", v)}
+          onFocus={() => {
+            patokanAktif.current = true;
+            gulirKePatokan(); // keyboard mungkin sudah terbuka
+          }}
+          onBlur={() => {
+            patokanAktif.current = false;
+          }}
         />
       </ScrollView>
 
-      <FooterBar>
-        <Button
-          label={TEKS.detail.simpan}
-          onPress={onSimpan}
-          loading={menyimpan}
-        />
-        {existing ? (
+      {/* Disembunyikan saat mengetik supaya ruang form lebih luas */}
+      {keyboardTampil ? null : (
+        <FooterBar>
           <Button
-            label={TEKS.detail.hapusAlamat}
-            variant="outline"
-            size="md"
-            onPress={() => setKonfirmasiHapus(true)}
+            label={TEKS.detail.simpan}
+            onPress={onSimpan}
+            loading={menyimpan}
           />
-        ) : null}
-      </FooterBar>
+          {existing ? (
+            <Button
+              label={TEKS.detail.hapusAlamat}
+              variant="outline"
+              size="md"
+              onPress={() => setKonfirmasiHapus(true)}
+            />
+          ) : null}
+        </FooterBar>
+      )}
 
       {sheetTerbuka ? (
         <WilayahSheet
@@ -418,6 +465,7 @@ function Form({
         onCancel={() => setKonfirmasiHapus(false)}
       />
     </KeyboardAvoidingView>
+    </View>
   );
 }
 

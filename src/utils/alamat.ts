@@ -96,11 +96,17 @@ export function ringkasanWilayah(kota: string, kodePos: string): string {
 }
 
 export function formatAlamatLengkap(
-  a: Pick<Alamat, "jalan" | "kelurahan" | "wilayah" | "kota" | "rt" | "rw">,
+  a: Pick<
+    Alamat,
+    "jalan" | "kelurahan" | "wilayah" | "kota" | "rt" | "rw" | "patokan"
+  >,
 ): string {
-  return [a.jalan, formatRtRw(a.rt, a.rw), a.kelurahan, a.wilayah, a.kota]
+  const alamat = [a.jalan, formatRtRw(a.rt, a.rw), a.kelurahan, a.wilayah, a.kota]
     .filter(Boolean)
     .join(", ");
+  // Patokan selalu paling akhir dalam kurung (sama seperti full_address di backend)
+  const patokan = a.patokan?.replace(/\s+/g, " ").trim();
+  return patokan ? `${alamat} (${patokan})` : alamat;
 }
 
 // Judul kartu alamat: "Alamat Rumah" + penanda alamat utama. Label buatan sendiri dipakai apa adanya.
