@@ -243,7 +243,7 @@ export const TEKS = {
       popupPesan: (maks: string) =>
         `Berat produk yang dipilih maksimal ${maks}. Kurangi pilihan atau jumlahnya.`,
     },
-    pengiriman: "Opsi Pengiriman",
+    pengiriman: "Opsi Alamat",
     alamat: {
       judul: "Alamat Pengantaran",
       ubah: "Ubah Alamat",
@@ -253,7 +253,7 @@ export const TEKS = {
       kosongJudul: "Belum ada alamat",
       kosongPesan: "Pilih atau tambah alamat pengantaran",
     },
-    pembayaran: { judul: "Pilih Pembayaran" },
+    pembayaran: { judul: "Detail Checkout" },
     metode: "Metode Pembayaran",
     checkoutKosong: "Tidak ada produk yang dipilih.",
     rincian: {

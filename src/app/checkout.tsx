@@ -40,6 +40,9 @@ import { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { popup } from "@/components/ui/popup";
 import { useVoucherOtomatis } from "@/services/voucherotomatis";
+import InfoAmbilToko from "@/components/checkout/infoambiltoko";
+import KartuKurir from "@/components/checkout/kartukurir";
+import KartuVoucherDipakai from "@/components/checkout/kartuvoucherdipakai";
 
 const T = TEKS.keranjang;
 
@@ -52,7 +55,7 @@ export default function Checkout() {
   const { uids } = useLocalSearchParams<Params>();
   const { item, memuat } = useKeranjang();
   const { terpilih } = useAlamat();
-  const { versi } = useKatalog();
+  const { versi, pasar } = useKatalog();
   const [pengiriman, setPengiriman] = useState<"antar" | "ambil">(
     PENGIRIMAN_BAWAAN,
   );
@@ -89,7 +92,6 @@ export default function Checkout() {
 
   const bayar = async () => {
     if (membuatTagihan || memuatVoucher || baris.length === 0) return;
-    if (membuatTagihan || baris.length === 0) return;
     if (diLuarJangkauan) {
       popup.alert(
         "Lokasi Anda berada di luar jangkauan kami",
@@ -186,12 +188,7 @@ export default function Checkout() {
               >
                 <PeringatanJangkauan
                   jarakKm={jarakAlamat}
-                  onUbah={() =>
-                    router.push({
-                      pathname: "/alamat",
-                      params: { fromCheckout: "1" },
-                    })
-                  }
+                  onUbah={() => router.push("/pilih-alamat")}
                 />
               </View>
             ) : null}
@@ -204,14 +201,33 @@ export default function Checkout() {
               <OpsiPengiriman dipilih={pengiriman} onChange={setPengiriman} />
             </View>
 
-            {antar ? (
-              <View style={styles.section}>
+            <View style={styles.section}>
+              {antar ? (
                 <AlamatPengantaran alamat={terpilih} fromCheckout />
-              </View>
-            ) : null}
+              ) : (
+                <InfoAmbilToko pasarNama={terpilih?.pasarNama ?? pasar?.nama} />
+              )}
+            </View>
 
             <View style={styles.section}>
               <ProdukCheckout baris={baris} />
+            </View>
+
+            <View style={styles.section}>
+              <KartuKurir antar={antar} tarif={tarif} />
+            </View>
+
+            <View style={styles.section}>
+              <KartuVoucherDipakai
+                voucher={voucher}
+                memuat={memuatVoucher}
+                onGanti={() =>
+                  router.push({
+                    pathname: "/pilih-voucher",
+                    params: { uids, ongkir: String(dasar.ongkir) },
+                  })
+                }
+              />
             </View>
 
             <View style={styles.section}>

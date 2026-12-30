@@ -81,5 +81,5 @@ const styles = StyleSheet.create({
     color: colors.muted,
     textDecorationLine: "line-through",
   },
-  voucher: { fontSize: 11, color: colors.primary, fontWeight: "600" },
+  voucher: { fontSize: 11, color: colors.primary, fontWeight: "600"},
 });

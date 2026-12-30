@@ -83,9 +83,9 @@ export default function Keranjang() {
   const { voucher } = useVoucherOtomatis(barisDipilih, ongkir);
   const diskon = voucher.belanja?.potongan ?? 0;
   const catatanVoucher = [
-    voucher.belanja ? `${voucher.belanja.nama} -${formatHarga(diskon)}` : null,
+    voucher.belanja ? `Hemat -${formatHarga(diskon)}` : null,
     voucher.ongkir
-      ? `Ongkir -${formatHarga(voucher.ongkir.potongan)} saat checkout`
+      ? `Ongkir -${formatHarga(voucher.ongkir.potongan)}`
       : null,
   ].filter((teks): teks is string => teks !== null);
 

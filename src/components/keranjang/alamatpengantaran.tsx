@@ -11,9 +11,13 @@ type Props = { alamat: Alamat | null; fromCheckout?: boolean };
 const T = TEKS.keranjang.alamat;
 
 // Kartu alamat pengantaran: judul + "Ubah Alamat", lalu kotak ringkasan alamat terpilih
-export default function AlamatPengantaran({ alamat, fromCheckout = false }: Props) {
+export default function AlamatPengantaran({
+  alamat,
+  fromCheckout = false,
+}: Props) {
   const router = useRouter();
-  const keAlamat = () => router.push(fromCheckout ? { pathname: "/alamat", params: { fromCheckout: "1" } } : "/alamat");
+  const keAlamat = () =>
+    router.push(fromCheckout && alamat ? "/pilih-alamat" : "/alamat");
   const tampilan = alamat ? judulAlamat(alamat) : null;
 
   return (
@@ -39,9 +43,14 @@ export default function AlamatPengantaran({ alamat, fromCheckout = false }: Prop
                 </View>
               ) : null}
             </View>
+            <Text style={styles.penerima}>{alamat.namaPenerima}</Text>
             <Text style={styles.alamat}>{formatAlamatLengkap(alamat)}</Text>
-            {alamat.patokan ? <Text style={styles.detail}>{T.patokan(alamat.patokan)}</Text> : null}
-            {alamat.noHp ? <Text style={styles.detail}>({samarkanNoHp(alamat.noHp)})</Text> : null}
+            {alamat.patokan ? (
+              <Text style={styles.detail}>{T.patokan(alamat.patokan)}</Text>
+            ) : null}
+            {alamat.noHp ? (
+              <Text style={styles.detail}>({samarkanNoHp(alamat.noHp)})</Text>
+            ) : null}
           </>
         ) : (
           <>
@@ -55,16 +64,46 @@ export default function AlamatPengantaran({ alamat, fromCheckout = false }: Prop
 }
 
 const styles = StyleSheet.create({
-  kartu: { backgroundColor: colors.white, borderRadius: radius.lg, padding: spacing.md, gap: spacing.md },
-  heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  penerima: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: colors.text,
+    marginTop: spacing.xs,
+  },
+  kartu: {
+    backgroundColor: colors.white,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    gap: spacing.md,
+  },
+  heading: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   judulBaris: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   title: { fontSize: 14, fontWeight: "700", color: colors.text },
   ubah: { fontSize: 12, fontWeight: "700", color: colors.dark },
-  kotak: { backgroundColor: colors.accentSoft, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs },
+  kotak: {
+    backgroundColor: colors.accentSoft,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
   namaBaris: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   nama: { fontSize: 12, fontWeight: "700", color: colors.text },
-  lencana: { backgroundColor: colors.lockedCircle, borderRadius: radius.xl, paddingHorizontal: spacing.sm, paddingVertical: 2 },
+  lencana: {
+    backgroundColor: colors.lockedCircle,
+    borderRadius: radius.xl,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+  },
   lencanaText: { fontSize: 10, fontWeight: "600", color: colors.textSoft },
-  alamat: { fontSize: 12, lineHeight: 18, color: colors.muted, marginTop: spacing.xs },
+  alamat: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.muted,
+    marginTop: spacing.xs,
+  },
   detail: { fontSize: 11, lineHeight: 16, color: colors.muted },
 });
