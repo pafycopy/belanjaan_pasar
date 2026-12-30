@@ -9,6 +9,7 @@ import type { ProdukFavorit } from "@/services/favoritrepository";
 import { colors, radius, spacing } from "@/theme";
 import { formatBerat } from "@/utils/keranjang";
 import { adaPromo, formatHarga, hematRupiah } from "@/utils/produk";
+import { Image } from "expo-image";
 
 type Props = {
   produk: ProdukFavorit;
@@ -95,7 +96,11 @@ export default function KartuFavorit({
           </Text>
 
           <View style={styles.baris}>
-            <Ionicons name="star" size={12} color={colors.gold} />
+            <Image
+              source={require("../../../assets/icon/rating.svg")}
+              style={styles.ikonRating}
+              contentFit="contain"
+            />
             <Text style={styles.ulasan}>
               {produk.jumlahRating
                 ? `${(produk.ratingRata ?? 0).toFixed(1)} (${produk.jumlahRating} ulasan)`
@@ -218,4 +223,5 @@ const styles = StyleSheet.create({
   titik: { width: 6, height: 6, borderRadius: 3 },
   chipTeks: { color: colors.textSoft, fontSize: 11, fontWeight: "600" },
   tombol: { height: 38, borderRadius: radius.md, alignSelf: "stretch" },
+  ikonRating: { width: 18, height: 18 },
 });

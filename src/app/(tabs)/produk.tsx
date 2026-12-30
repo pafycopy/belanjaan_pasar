@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useCallback } from "react";
 import {
   FlatList,
   Pressable,
@@ -6,10 +6,9 @@ import {
   StyleSheet,
   View,
 } from "react-native";
-import { useRouter, useLocalSearchParams } from "expo-router";
+import { useRouter, useLocalSearchParams, useFocusEffect } from "expo-router";
 import HeaderAddress from "@/components/beranda/headeraddress";
 import { useAlamat } from "@/context/alamat";
-import { usePesanan } from "@/context/pesanan";
 import { JUMLAH_NOTIFIKASI_BARU } from "@/data/notifikasi";
 import SearchField from "@/components/ui/searchfield";
 import JudulSeksi from "@/components/ui/judulseksi";
@@ -44,7 +43,6 @@ export default function ProdukScreen() {
 
   const router = useRouter();
   const { jumlahBaris } = useKeranjang();
-  const { pesanan } = usePesanan();
   const { isFavorit, toggle } = useFavorit();
   const {
     produk: daftarProduk,
@@ -65,13 +63,17 @@ export default function ProdukScreen() {
     if (kategoriDariBanner) setKategori(String(kategoriDariBanner));
   }, [kategoriDariBanner]);
 
-  // Semua produk katalog tetap ditampilkan; produk dengan penjualan tertinggi
-  // dalam 30 hari terakhir ditempatkan lebih dahulu.
   const produkTerlaris = useMemo(
-    () => urutkanProdukTerlaris(daftarProduk, pesanan),
-    [daftarProduk, pesanan],
+    () => urutkanProdukTerlaris(daftarProduk),
+    [daftarProduk],
   );
 
+  useFocusEffect(
+    useCallback(() => {
+      if (memuat) return; // tunggu alamat terbaca dulu
+      void segarkan().catch(() => {});
+    }, [memuat, segarkan]),
+  );
   const produkPromo = useMemo(
     () => daftarProduk.filter(adaPromo),
     [daftarProduk],
@@ -193,7 +195,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xl },
   searchWrap: {
     paddingHorizontal: 14,
-    paddingTop: spacing.xl,
+    paddingTop: spacing.xs,
     marginTop: spacing.sm,
   },
   seksi: { marginTop: spacing.lg },

@@ -1,6 +1,6 @@
 // Teks fitur Ngebelanjain (titip belanja pasar). Boleh digabung ke TEKS di teks.ts bila mau.
 export const TEKS_NGEBELANJAIN = {
-  judul: "Ngebelanjain",
+  judul: "Buat Permintaan Ngebelanjain",
   pesananSaya: "Pesanan Saya",
   kosongJudul: "Belum ada pesanan Ngebelanjain.",
   kosongPesan: "Yuk, titip kebutuhan belanja pasar dan biar kami yang belanjain!",
@@ -108,7 +108,7 @@ export const TEKS_NGEBELANJAIN = {
     judul: "Daftar Ngebelanjain",
     hapus: "Hapus Daftar",
     label: "Mau dibelanjain apa dari pasar?",
-    placeholder: "Masukkan nama produk, jumlah, dan satuan.\nContoh: Cabai rawit merah - 500 gram",
+    placeholder: "Masukkan nama produk, jumlah, dan satuan.\nContoh: \n - Cabai rawit merah - 500 gram, \n - Bawang Putih - 5 ribu, \n - Kunyit - 2 ribu,\n - Daun Jeruk - 3 ribu",
     catatan: "Total tagihan final akan tersedia setelah barang selesai dibelanjakan dan ditimbang.",
     kirim: "Kirim Permintaan Belanja",
     kosong: { judul: "Daftar belanja masih kosong", pesan: "Tulis barang yang mau dibelanjain, satu barang per baris." },

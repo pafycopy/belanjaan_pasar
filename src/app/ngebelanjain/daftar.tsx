@@ -10,23 +10,25 @@ import { TEKS_NGEBELANJAIN } from "@/data/teksngebelanjain";
 import { colors, radius, spacing } from "@/theme";
 import { formatAlamatLengkap } from "@/utils/alamat";
 import {
-    buatPesananNgebelanjain,
-    cariPesananAktif,
-    pecahDaftar,
+  buatPesananNgebelanjain,
+  cariPesananAktif,
+  pecahDaftar,
 } from "@/utils/ngebelanjain";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { popup } from "@/components/ui/popup";
 import {
-    KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    View
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
+import InfoAmbilToko from "@/components/checkout/infoambiltoko";
+import { useKatalog } from "@/context/katalog";
 
 const T = TEKS_NGEBELANJAIN;
 const TD = T.daftar;
@@ -35,6 +37,7 @@ export default function DaftarNgebelanjain() {
   const router = useRouter();
   const { isiUlang } = useLocalSearchParams<{ isiUlang?: string }>();
   const { terpilih } = useAlamat();
+  const { pasar } = useKatalog();
   const { pesanan, memuat, tambah } = useNgebelanjain();
   const pesananAktif = cariPesananAktif(pesanan);
 
@@ -145,7 +148,11 @@ export default function DaftarNgebelanjain() {
 
           <OpsiPengiriman dipilih={pengiriman} onChange={setPengiriman} />
 
-          {antar ? <AlamatPengantaran alamat={terpilih} /> : null}
+          {antar ? (
+            <AlamatPengantaran alamat={terpilih} />
+          ) : (
+            <InfoAmbilToko pasarNama={terpilih?.pasarNama ?? pasar?.nama} />
+          )}
         </ScrollView>
 
         <View style={styles.footer}>
