@@ -31,3 +31,25 @@ export type StatusPoin = {
   tanggalKlaimTerakhir: string | null;    // "YYYY-MM-DD" (WIB), null = belum pernah klaim
   hari: HariSiklus[];                     // 7 hari siklus berjalan
 };
+
+// Satu baris riwayat poin
+export type TipePoin =
+  | "daily_checkin"
+  | "review_reward"
+  | "voucher_redeem"
+  | "refund"
+  | "adjustment";
+
+export type TransaksiPoin = {
+  id: number;
+  tipe: TipePoin;
+  jumlah: number; // positif = masuk, negatif = keluar
+  saldo: number; // saldo setelah transaksi
+  catatan?: string;
+  waktu: number; // milidetik
+};
+
+export type HalamanRiwayatPoin = {
+  data: TransaksiPoin[];
+  adaBerikutnya: boolean;
+};

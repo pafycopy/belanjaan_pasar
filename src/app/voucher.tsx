@@ -134,15 +134,12 @@ export default function VoucherScreen() {
       { text: T.milik.caraPakai.belanja, onPress: () => router.navigate("/") },
     ]);
 
-  const segera = () =>
-    popup.alert(TEKS.poin.segera.judul, TEKS.poin.segera.pesan);
-
   const kepala = (
     <View style={styles.kepala}>
       <HeroVoucher
         total={total}
         tingkat={TINGKAT_MEMBER}
-        onPressRiwayat={segera}
+        onPressRiwayat={() => router.push("/riwayat-poin")}
         onPressKlaim={() => router.navigate("/poin")}
       />
       <TabVoucher aktif={tab} jumlahMilik={jumlah.aktif} onChange={setTab} />

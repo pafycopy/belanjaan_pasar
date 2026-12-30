@@ -14,11 +14,12 @@ export function buatInvoice(sekarang: number = Date.now()): string {
 type BahanTagihan = {
   baris: readonly BarisKeranjang[];
   tagihan: Tagihan;
-  tarif: TarifOngkir | null;   // null = ambil di toko
+  tarif: TarifOngkir | null; // null = ambil di toko
   pengiriman: IdPengiriman;
   metode: IdMetode;
   alamat?: string;
   sekarang?: number;
+  voucher?: TagihanTransfer["voucher"];
 };
 
 // Ubah isi keranjang + rincian biaya menjadi salinan tagihan yang disimpan
@@ -45,6 +46,7 @@ export function buatTagihanTransfer(b: BahanTagihan): TagihanTransfer {
     ongkir: b.tarif ? b.tagihan.ongkir : null,
     labelOngkir: b.tarif?.label,
     total: b.tagihan.total,
+    voucher: b.voucher,
   };
 }
 
@@ -77,7 +79,7 @@ export function buatTeksBukti(t: TagihanTransfer, rek: Rekening): string {
   const baris = t.baris.map((b) => {
     const nama = b.nama;
     const catatan = b.catatan ? `\n  Catatan: ${b.catatan}` : "";
-       return `- ${nama}: ${formatJumlah(b.jumlah)} x ${formatHarga(b.hargaSatuan)} = ${formatHarga(b.hargaSatuan * b.jumlah)}${catatan}`;
+    return `- ${nama}: ${formatJumlah(b.jumlah)} x ${formatHarga(b.hargaSatuan)} = ${formatHarga(b.hargaSatuan * b.jumlah)}${catatan}`;
   });
   return [
     "BUKTI PEMBAYARAN - Belanjaan Pasar",
@@ -87,8 +89,13 @@ export function buatTeksBukti(t: TagihanTransfer, rek: Rekening): string {
     "",
     "Pesanan:",
     ...baris,
-    ...(t.ongkir !== null ? [`- Ongkos kurir${t.labelOngkir ? ` (${t.labelOngkir})` : ""}: ${formatHarga(t.ongkir)}`] : []),
+    ...(t.ongkir !== null
+      ? [
+          `- Ongkos kurir${t.labelOngkir ? ` (${t.labelOngkir})` : ""}: ${formatHarga(t.ongkir)}`,
+        ]
+      : []),
     "",
     `Total: ${formatHarga(t.total)}`,
+    ...(t.voucher ?? []).map((v) => `- ${v.nama}: -${formatHarga(v.potongan)}`),
   ].join("\n");
 }

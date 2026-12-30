@@ -1,5 +1,10 @@
 import { ambilJson, kirimJson } from "@/services/api";
-import { StatusHari, StatusPoin } from "@/types/poin";
+import {
+  HalamanRiwayatPoin,
+  StatusHari,
+  StatusPoin,
+  TipePoin,
+} from "@/types/poin";
 
 /**
  * Poin disimpan dan dihitung di server (per akun). Aturan klaim, siklus 7 hari,
@@ -8,6 +13,7 @@ import { StatusHari, StatusPoin } from "@/types/poin";
 export interface PoinRepository {
   ambil(): Promise<StatusPoin>;
   klaim(): Promise<StatusPoin>;
+  riwayat(halaman: number): Promise<HalamanRiwayatPoin>;
 }
 
 // Bentuk data dari backend (PoinService::status)
@@ -47,6 +53,20 @@ function dariApi(p: PoinApi): StatusPoin {
   };
 }
 
+// Bentuk paginasi Laravel dari GET /points/history
+type RiwayatApi = {
+  data: {
+    point_transaction_id: number;
+    type: TipePoin;
+    amount: number;
+    balance_after: number;
+    note: string | null;
+    created_at: string;
+  }[];
+  current_page: number;
+  last_page: number;
+};
+
 const poinApi: PoinRepository = {
   async ambil() {
     const res = await ambilJson<{ data: PoinApi }>("/api/customer/points");
@@ -54,8 +74,27 @@ const poinApi: PoinRepository = {
   },
 
   async klaim() {
-    const res = await kirimJson<{ data: PoinApi }>("/api/customer/points/claim");
+    const res = await kirimJson<{ data: PoinApi }>(
+      "/api/customer/points/claim",
+    );
     return dariApi(res.data);
+  },
+
+  async riwayat(halaman) {
+    const res = await ambilJson<RiwayatApi>("/api/customer/points/history", {
+      page: halaman,
+    });
+    return {
+      data: res.data.map((t) => ({
+        id: t.point_transaction_id,
+        tipe: t.type,
+        jumlah: t.amount,
+        saldo: t.balance_after,
+        catatan: t.note ?? undefined,
+        waktu: Date.parse(t.created_at),
+      })),
+      adaBerikutnya: res.current_page < res.last_page,
+    };
   },
 };
 

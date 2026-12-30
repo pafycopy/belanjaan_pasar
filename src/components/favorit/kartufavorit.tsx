@@ -128,15 +128,6 @@ export default function KartuFavorit({
         </View>
       </View>
 
-      <View style={styles.label}>
-        {berat ? (
-          <View style={[styles.chip, styles.chipBerat]}>
-            <Ionicons name="scale-outline" size={12} color={colors.textSoft} />
-            <Text style={styles.chipTeks}>{berat}</Text>
-          </View>
-        ) : null}
-      </View>
-
       <Button
         label={TEKS.favorit.lihatDetail}
         size="sm"

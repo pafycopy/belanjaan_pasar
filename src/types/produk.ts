@@ -10,6 +10,7 @@ export type Produk = {
   ringkas?: string[]; // baris keterangan singkat di bawah nama
   deskripsi?: string;
   stok?: number;
+  terjual?: number;
   hargaCoret?: number; // harga normal sebelum promo; bila lebih besar dari `harga`, produk tampil sebagai promo
   varian?: string[]; // teks varian yang ditampilkan di bawah nama produk
   tag?: string[]; // penanda untuk filter, mis. "promo", "ayam-bebek", "partingan"

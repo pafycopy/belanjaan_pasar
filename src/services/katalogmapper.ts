@@ -58,6 +58,7 @@ export function petaProduk(api: ProdukApi): ProdukKatalog {
     gambar: api.image_url ? { uri: api.image_url } : undefined,
     deskripsi: api.description ?? undefined,
     stok: angka(api.stock) ?? 0,
+    terjual: angka(api.sold_count),
     tag: adaPromo ? [kategori, "promo"] : [kategori],
     beratBersihGram: berat !== undefined && berat > 0 ? berat : undefined,
     beratHidupGram:

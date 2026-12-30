@@ -65,6 +65,19 @@ export const TEKS = {
     akunAktif: "Akun Aktif",
     tukar: "Tukar Poin",
     riwayat: "Riwayat Poin",
+    daftarRiwayat: {
+      kosong:
+        "Belum ada riwayat poin.\nKlaim poin harian untuk mulai mengumpulkan.",
+      cobaLagi: "Coba Lagi",
+      saldo: (saldo: string) => `Saldo ${saldo}`,
+      tipe: {
+        daily_checkin: "Klaim Harian",
+        review_reward: "Hadiah Ulasan",
+        voucher_redeem: "Tukar Voucher",
+        refund: "Pengembalian Poin",
+        adjustment: "Penyesuaian",
+      },
+    },
     segera: { judul: "Segera hadir", pesan: "Fitur ini sedang disiapkan." },
     klaim: {
       judul: "Klaim Harian",
